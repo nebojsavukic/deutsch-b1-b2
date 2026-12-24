@@ -1,5 +1,15 @@
 /* Tekstovi za naloge, rang listu i instalaciju: [srpski, english, hindi] */
 Object.assign(UI,{
+back:['Nazad','Back','वापस'],nHome:['Početna','Home','होम'],nEx:['Vežbe','Exercises','अभ्यास'],nWords:['Sačuvano','Saved','सहेजे'],
+hello:['Šta danas vežbamo?','What shall we practise today?','आज क्या अभ्यास करें?'],cont:['Nastavi gde sam stao','Continue where I left off','जहाँ छोड़ा था वहाँ से जारी रखें'],
+savedW:['Sačuvane reči','Saved words','सहेजे गए शब्द'],savedN:['sačuvane reči','saved words','सहेजे शब्द'],
+dRead:['Priče sa prevodom i kvizom','Stories with translation and quiz','अनुवाद और क्विज़ वाली कहानियाँ'],dOrder:['Složi reči u pravu rečenicu','Put the words in the right order','शब्दों को सही क्रम में लगाएँ'],
+dTense:['Složi glagol u pravom vremenu','Build the verb in the right tense','सही काल में क्रिया बनाएँ'],dGram:['Kratko pravilo, pa pitanja','A short rule, then questions','छोटा नियम, फिर सवाल'],
+dArt:['Pogodi član imenice','Guess the article of the noun','संज्ञा का आर्टिकल पहचानें'],dWords:['Tvoj spisak i kartice','Your list and flashcards','आपकी सूची और फ़्लैशकार्ड'],dRank:['Takmiči se sa ostalima','Compete with the others','दूसरों से मुकाबला करें'],
+prev:['Prethodna','Previous','पिछला'],nextB:['Sledeća','Next','अगला'],exit:['Pritisni nazad još jednom za izlaz.','Press back once more to leave.','बाहर निकलने के लिए फिर से वापस दबाएँ।'],
+undo:['Vrati','Undo','वापस लाएँ'],removed:['Reč je obrisana.','Word deleted.','शब्द हटाया गया।'],gramL:['Gramatika','Grammar','व्याकरण'],
+life:['Svakodnevica','Everyday life','रोज़मर्रा'],care:['Nega','Nursing','देखभाल'],allS:['Sve','All','सभी'],explore:['Pogledaj kako se gradi','See how it is formed','देखें कैसे बनता है'],settings:['Podešavanja','Settings','सेटिंग्स'],
+solved:['urađeno','done','पूरे'],qEnd:['Tema je završena! ✓','Topic finished! ✓','विषय पूरा! ✓'],start:['Počni kviz','Start the quiz','क्विज़ शुरू करें'],
 tRank:['Rang lista','Leaderboard','रैंकिंग'],
 login:['Prijava','Sign in','साइन इन'],signup:['Napravi nalog','Create account','खाता बनाएँ'],
 install:['Instaliraj','Install','इंस्टॉल करें'],share:['Pošalji drugima','Share','साझा करें'],copied:['Link je kopiran.','Link copied.','लिंक कॉपी हो गया।'],

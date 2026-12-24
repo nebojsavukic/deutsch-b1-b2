@@ -1,25 +1,21 @@
 /* ---------- RANG LISTA ---------- */
 let kPer='week',kSeq=0;
+PAGES.rank={tab:'/rank',up:'/',title:()=>t('tRank'),html:()=>`<p class="mut">${t('kP')}</p>${S.user?`<div class="bar">${[['week','week'],['month','month'],['all','ever']].map(([k,u])=>btn('per',k,t(u),'chipbtn',`aria-pressed="${k===kPer}"`)).join('')}</div>`:''}
+ <div id="kBody" aria-live="polite">${S.user?`<p class="mut">${t('loading')}</p>`:`<div class="card"><p>${esc(t('kGuest'))}</p><div class="rowbtns">${btn('dlg','signup',t('signup'))}${btn('dlg','login',t('login'),'btn alt')}</div></div>`}</div>
+ <details class="how"><summary>${t('kHow')}</summary><ul>${t('rules').map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`,after:()=>{if(S.user)loadRank()}};
 async function loadRank(){
- const PS=[['week','week'],['month','month'],['all','ever']],n=++kSeq;
- $('kPeriod').innerHTML=PS.map(([k,u])=>`<button class="chipbtn" aria-pressed="${k===kPer}" data-p="${k}">${t(u)}</button>`).join('');
- $('kPeriod').hidden=!S.user;
- $('kRules').innerHTML=t('rules').map(x=>`<li>${esc(x)}</li>`).join('');
- if(!S.user){$('kBody').innerHTML=`<div class="card"><p style="margin:0 0 14px">${esc(t('kGuest'))}</p><div class="rowbtns"><button class="btn" data-open="signup">${t('signup')}</button><button class="btn alt" data-open="login">${t('login')}</button></div></div>`;return}
- if(!$('kBody').querySelector('.rk'))$('kBody').innerHTML=`<p class="mut">${t('loading')}</p>`;
- await flush();
+ const n=++kSeq;await flush();
  const {data,error}=await sb.rpc('leaderboard',{period:kPer});
- if(n!==kSeq)return;
- if(error){$('kBody').innerHTML=`<p>${esc(t('kErr'))}</p><button class="btn" data-retry>${t('retry')}</button>`;return}
+ if(n!==kSeq||page!=='rank'||!S.user)return;
+ if(error){$('kBody').innerHTML=`<p>${esc(t('kErr'))}</p>${btn('reload','',t('retry'))}`;return}
  if(!data.length){$('kBody').innerHTML=`<p>${esc(t('kEmpty'))}</p>`;return}
  $('kBody').innerHTML=`<table class="rk"><thead><tr><th>#</th><th>${t('kNick')}</th><th>${t('kPts')}</th><th>${t('kAcc')}</th><th>${t('kStr')}</th></tr></thead><tbody>`+
   data.map(r=>`<tr class="${r.place<=3?'top3':''}${r.me?' me':''}"><td>${r.place}</td><td>${esc(r.nick)}${r.me?` <span class="pill">${t('you')}</span>`:''}</td><td>${r.points}</td><td>${r.first_try}%</td><td>${r.streak}</td></tr>`).join('')+'</tbody></table>'}
-$('kPeriod').addEventListener('click',e=>{const b=e.target.closest('button');if(b){kPer=b.dataset.p;loadRank()}});
-$('kBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open)openDlg(b.dataset.open);else loadRank()});
+ACT.per=k=>{kPer=k;render()};ACT.reload=()=>render();ACT.dlg=m=>openDlg(m);
 
 /* ---------- NALOG ---------- */
 let mode='',lastCode='';
-function toast(x){const e=$('toast');e.textContent=x;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
+function toast(x,act,fn){const e=$('toast');e.textContent=x;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,act?6000:3000)}
 function openDlg(m){mode=m;drawDlg();if(!$('dlg').open)$('dlg').showModal();const i=$('dlgBody').querySelector('input');if(i)i.focus()}
 function closeDlg(){$('dlg').close()}
 const field=(n,label,type,ac,hint)=>`<div><label class="f" for="f_${n}">${t(label)}</label><input id="f_${n}" name="${n}" type="${type}" autocomplete="${ac}" autocapitalize="none" required${n==='nick'?' minlength="3" maxlength="20"':''}${ac==='new-password'?' minlength="8"':''}>${hint?`<span class="mut" style="font-size:14px">${t(hint)}</span>`:''}</div>`;
@@ -54,22 +50,22 @@ $('dlgBody').addEventListener('click',async e=>{
 $('dlg').addEventListener('cancel',e=>{if(mode==='code')e.preventDefault()});
 $('dlg').addEventListener('close',()=>{lastCode=''});
 $('accBtn').onclick=()=>openDlg(S.user?'account':'signup');
-// posle promene bodova ili prijave osveži sve što zavisi od napretka
-function onMe(){renderSaved();renderStoryBtns();renderTopics();if(S.tab==='rank'&&!busy)loadRank()}
-function applyAccount(){if(S.tab==='rank')loadRank()}
+// posle promene bodova ili prijave osveži strane koje prikazuju napredak; vežbe se ne diraju usred rada
+function onMe(){stats();if(['home','words','read','ex','gram'].includes(page)||page==='rank'&&!busy){const y=scrollY;render();scrollTo(0,y)}}
 
 /* ---------- INSTALACIJA I DELJENJE ---------- */
 let instEv=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-$('instBtn').hidden=standalone();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
-addEventListener('appinstalled',()=>{$('instBtn').hidden=true});
-$('instBtn').onclick=async()=>{if(!instEv){openDlg('install');return}const e=instEv;instEv=null;e.prompt()};
-$('shareBtn').onclick=async()=>{const url=location.origin+location.pathname;
+addEventListener('appinstalled',()=>{instEv=null});
+ACT.install=async()=>{if(!instEv){openDlg('install');return}const e=instEv;instEv=null;e.prompt()};
+ACT.share=async()=>{const url=location.origin+location.pathname;
  try{if(navigator.share)await navigator.share({title:'Deutsch B1–B2',url});else{await navigator.clipboard.writeText(url);toast(t('copied'))}}catch(e){}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 
 /* ---------- START ---------- */
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.user)setTimeout(forget)});
-renderOrder();newTask();setLang(S.lang);setTab(S.tab);stats();
+// jedan korak ispod prve strane, da „nazad“ na telefonu ne izbaci iz aplikacije
+if(history.state?.n===undefined){const h=location.hash||'#/';history.replaceState({guard:1},'','#/');history.pushState({n:0},'',h)}
+render();
 refreshMe().then(flush);

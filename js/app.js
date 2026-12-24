@@ -1,16 +1,15 @@
 /* ---------- STANJE ---------- */
 const KEY='deB1B2v1';
 const guess=()=>{const l=(navigator.language||'').slice(0,2);return l==='hi'?'hi':['sr','hr','bs','sh','me'].includes(l)?'sr':'en'};
-// done: urađene vežbe, miss: greške u započetim vežbama (ostaju i posle osvežavanja), user/nick: prijavljeni igrač
-let S={saved:[],done:{},miss:{},lang:guess(),tab:'read',user:null,nick:'',pts:0,streak:0};
+// done: urađene vežbe, miss: greške u započetim vežbama (ostaju i posle osvežavanja), last: gde je korisnik stao
+let S={saved:[],done:{},miss:{},lang:guess(),user:null,nick:'',pts:0,streak:0,last:'',oi:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(typeof S.last!=='string'||!S.last.startsWith('/'))S.last='';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const missed=id=>S.miss[id]||0;
 const miss=id=>{S.miss[id]=missed(id)+1;save()};
-const storyDone=i=>QZ[i].every((_,q)=>S.done[`s:${i}:${q}`]);
-const topicDone=i=>GR[i].q.every((_,q)=>S.done[`g:${i}:${q}`]);
 // završena vežba: šalje broj grešaka bazi i javlja koliko je bodova dala
-function finish(id,show){const m=missed(id);delete S.miss[id];S.done[id]=1;save();show(null);score(id,m).then(show)}
+function finish(id,show){const m=missed(id);delete S.miss[id];S.done[id]=1;save();show('');score(id,m).then(show)}
 function ptsText(r){
  if(!r)return'';
  if(r==='guest')return' '+t('pGuest');
@@ -18,164 +17,137 @@ function ptsText(r){
  return r.counted?` +${r.points}`:' '+t('pAgain')}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LI={sr:1,en:2,hi:3};
-const li=()=>LI[S.lang]-1;
+const LI={sr:0,en:1,hi:2},li=()=>LI[S.lang];
 const t=k=>UI[k][li()];
-let thF=-1;
 const L3=x=>Array.isArray(x)?x[li()]:x;
-function stats(){$('sPts').textContent=S.pts;$('accBtn').textContent=S.user?S.nick:t('login');$('sStreak').textContent=S.streak;$('sSaved').textContent=S.saved.length}
 function say(x){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='de-DE';u.rate=S.slow?.75:1;speechSynthesis.speak(u)}catch(e){}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const doneOf=ids=>ids.filter(x=>S.done[x]).length;
+const storyIds=i=>QZ[i].map((_,q)=>`s:${i}:${q}`),topicIds=i=>GR[i].q.map((_,q)=>`g:${i}:${q}`);
+// član uvek u svojoj boji: der plavo, die crveno, das zeleno
+const art=a=>`<span class="a-${a}">${a}</span>`;
+// prevod reči; kod imenica bez „(der …)“ jer član već stoji ispred (i ne sme da otkrije odgovor u vežbi)
+const trD=w=>{const x=DICT[w]?.[S.lang]||'';return NOUN[w]?x.replace(/ \((der|die|das) [^)]*\)/g,''):x};
+const trL=w=>{const l=NOUN[w]&&LEMMA[NOUN[w][1]];return l?l[li()]:trD(w)};
+const nounHtml=n=>`${art(n[0])} ${esc(n[1])}`;
+const ICON={read:'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14',order:'M3 5h8v5H3zM13 5h8v5h-8zM3 14h5v5H3zM10 14h11v5H10z',tense:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2',gram:'M5 20L11 4h2l6 16M7.500 14h9',art:'M4 6h16M4 12h16M4 18h9',words:'M6 3h12v18l-6-5-6 5z',rank:'M7 4h10v6a5 5 0 01-10 0zM7 6H3c0 3 1.500 5 4 5M17 6h4c0 3-1.500 5-4 5M12 15v5M8 20h8',left:'M19 12H5M11 5l-7 7 7 7',right:'M5 12h14M13 5l7 7-7 7',sound:'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11',x:'M6 6l12 12M18 6L6 18',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.500-6 8-6s8 2 8 6'};
+const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+const bar=(n,of)=>`<span class="prog" aria-hidden="true"><i style="width:${of?n/of*100:0}%"></i></span>`;
 
-/* ---------- JEZIK I KARTICE ---------- */
-function applyUI(){
+/* ---------- KRETANJE: svaka strana ima svoju adresu (#/read/3), pa rade i strelica i dugme „nazad“ na telefonu ---------- */
+const PAGES={}; // ime -> {tab, up, title(arg), html(arg)}, popunjavaju ga delovi ispod
+const parse=()=>{const [,p,a]=(location.hash.slice(1)||'/').split('/');return PAGES[p||'home']&&(!PAGES[p||'home'].ok||PAGES[p||'home'].ok(a))?[p||'home',a]:['home']};
+let page='home',arg,scrolls={};
+const depth=()=>history.state?.n||0;
+function go(path,replace){
+ if('#'+path===(location.hash||'#/'))return scrollTo(0,0);
+ if(replace)history.replaceState({n:depth()},'','#'+path);
+ else{scrolls[depth()]=scrollY;history.pushState({n:depth()+1},'','#'+path)}
+ render();scrollTo(0,0)}
+function goBack(){if(depth()>0)history.back();else go(PAGES[page].up||'/',true)}
+addEventListener('popstate',e=>{
+ closeSheet();
+ if(e.state?.guard){ // poslednji korak pre izlaska: ostani na početnoj i upozori
+  history.replaceState({guard:1},'','#/');render();toast(t('exit'));
+  setTimeout(()=>{if(history.state?.guard)history.pushState({n:0},'','#/')},2600);return}
+ render();scrollTo(0,scrolls[depth()]||0)});
+history.scrollRestoration='manual';
+function render(){
+ [page,arg]=parse();const P=PAGES[page];
+ speechSynthesis?.cancel?.();closeSheet();
  document.documentElement.lang=S.lang;
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
- $('toggleTr').textContent=t(showAll?'hideTr':'showTr');
- $('slowBtn').textContent=t('slow');$('slowBtn').setAttribute('aria-pressed',!!S.slow);
- $('sheet').setAttribute('aria-label',t('tRead'));
- const vs=$('tVerb').value,ps=$('tPer').value;
- $('tVerb').innerHTML=V.map((v,i)=>`<option value="${i}">${v.i} – ${esc(v.tr[li()])}</option>`).join('');
- $('tPer').innerHTML=PERSL.map((p,i)=>`<option value="${i}">${esc(p[li()])}</option>`).join('');
- $('tVerb').value=vs||'0';$('tPer').value=ps||'0';
-}
-function setLang(l){S.lang=l;save();document.querySelectorAll('#langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));applyUI();renderStoryBtns();renderStory();renderSaved();renderOrder(false);renderTense();drawTaskHead();renderTopics();renderGram();closeSheet();stats();applyAccount()}
-$('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)});
-function setTab(x){S.tab=x;save();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===x));['read','order','tense','gram','rank'].forEach(id=>$(id).hidden=id!==x);closeSheet();const b=$('tabs').querySelector('[aria-selected=true]'),n=$('tabs');n.scrollLeft=b.offsetLeft-n.offsetLeft-(n.clientWidth-b.offsetWidth)/2;if(x==='rank')loadRank()}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
+ $('back').hidden=page==='home';$('back').setAttribute('aria-label',t('back'));
+ $('title').textContent=page==='home'?'Deutsch B1–B2':P.title(arg);
+ document.title=page==='home'?'Deutsch B1–B2':P.title(arg)+' · Deutsch B1–B2';
+ document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.go===P.tab;b.toggleAttribute('data-on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+ $('main').className='wrap p-'+page;
+ $('main').innerHTML=P.html(arg);P.after?.(arg);
+ if(P.keep){S.last=location.hash.slice(1);save()}
+ stats()}
+function stats(){
+ $('sPts').textContent=S.pts;$('ptsBtn').setAttribute('aria-label',`${S.pts} ${t('pts')}, ${t('tRank')}`);
+ $('accBtn').innerHTML=ic('user')+`<span>${esc(S.user?S.nick:t('login'))}</span>`;$('accBtn').setAttribute('aria-label',S.user?S.nick:t('login'))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);return}
+ const a=e.target.closest('[data-do]');if(a&&!a.disabled)ACT[a.dataset.do](a.dataset.v,a)});
+$('back').onclick=goBack;
+const ACT={}; // radnje dugmadi: data-do="ime" data-v="vrednost"
+const btn=(act,v,html,cls='btn',more='')=>`<button class="${cls}" data-do="${act}"${v===''?'':` data-v="${esc(v)}"`} ${more}>${html}</button>`;
+// isto dugme nazad/napred u svakoj vežbi
+const pager=(act,i,n,strong)=>`<div class="pager">${btn(act,-1,ic('left')+`<span>${t('prev')}</span>`,'btn alt',i<=0?'disabled':'')}<b>${i+1} / ${n}</b>${btn(act,1,`<span>${t('nextB')}</span>`+ic('right'),strong?'btn acc':'btn alt',i>=n-1?'disabled':'')}</div>`;
+
+/* ---------- POČETNA I VEŽBE ---------- */
+const tile=(path,icon,title,text,n,of)=>`<button class="tile" data-go="${path}"><span class="tic">${ic(icon)}</span><span class="tt"><b>${title}</b><small>${text}</small>${of?`${bar(n,of)}<small>${n} / ${of} ${t('solved')}</small>`:''}</span></button>`;
+const oIds=()=>ORDER.map((_,i)=>'o:'+i),gIds=()=>GR.flatMap((_,i)=>topicIds(i));
+const exTiles=()=>tile('/order','order',t('tOrder'),t('dOrder'),doneOf(oIds()),ORDER.length)+tile('/tense','tense',t('tTense'),t('dTense'))+tile('/gram','gram',t('tGram'),t('dGram'),doneOf(gIds()),gIds().length)+tile('/art','art','der, die, das',t('dArt'));
+PAGES.home={tab:'/',title:()=>'',html:()=>{
+ const sr=STORIES.map((_,i)=>i).filter(i=>doneOf(storyIds(i))===QZ[i].length).length;
+ return`<h1>${t('hello')}</h1>
+ <div class="stats"><button data-go="/rank"><b>${S.pts}</b><span>${t('pts')}</span></button><button data-go="/rank"><b>${S.streak}</b><span>${t('streak')}</span></button><button data-go="/words"><b>${S.saved.length}</b><span>${t('savedN')}</span></button></div>
+ ${S.last?`<button class="btn acc wide" data-go="${esc(S.last)}">${t('cont')}${ic('right')}</button>`:''}
+ <div class="tiles">${tile('/read','read',t('tRead'),t('dRead'),sr,STORIES.length)}${exTiles()}${tile('/words','words',t('savedW'),t('dWords'))}${tile('/rank','rank',t('tRank'),t('dRank'))}</div>
+ <h2>${t('settings')}</h2>
+ <div class="bar" role="group" aria-label="${t('lang')}">${[['sr','Srpski'],['en','English'],['hi','हिन्दी']].map(([k,n])=>btn('lang',k,n,'chipbtn',`aria-pressed="${S.lang===k}"`)).join('')}</div>
+ <div class="bar">${standalone()?'':btn('install','',t('install'),'btn alt')}${btn('share','',t('share'),'btn alt')}</div>`}};
+ACT.lang=l=>{S.lang=l;save();render()};
+PAGES.ex={tab:'/ex',up:'/',title:()=>t('nEx'),html:()=>`<div class="tiles">${exTiles()}</div>`};
 
 /* ---------- ČITANJE ---------- */
-let cur=0,showAll=false,selW=null;
-function renderStoryBtns(){
- $('themeBtns').innerHTML=`<button class="chipbtn" aria-pressed="${thF<0}" data-th="-1">${t('all')}</button>`+UI.TH.map((x,i)=>`<button class="chipbtn" aria-pressed="${thF===i}" data-th="${i}">${esc(x[li()])}</button>`).join('');
- $('storyBtns').innerHTML=STORIES.map((s,i)=>thF>=0&&s.th!==thF?'':`<button class="chipbtn" aria-pressed="${i===cur}" data-i2="${i}">${esc(L3(s.t))} <span class="pill" style="margin-left:4px">${s.lvl}</span>${storyDone(i)?' ✓':''}</button>`).join('')}
-$('themeBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;thF=+b.dataset.th;renderStoryBtns()});
-$('storyBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i2;renderStoryBtns();renderStory();applyUI();closeSheet()});
-function renderStory(){
- const st=STORIES[cur],L=LI[S.lang];
- $('storyPic').src=`img/s${cur}.webp`;$('storyPic').alt=L3(st.t);
- $('story').innerHTML=st.s.map((s,si)=>{
-  const html=s[0].split(/([A-Za-zÄÖÜäöüß]+)/).map((p,i)=>i%2?`<span class="w" data-w="${esc(p.toLowerCase())}" data-s="${si}">${esc(p)}</span>`:esc(p)).join('');
-  return `<span class="sent" data-s="${si}">${html}<button class="sbtn" data-tr="${si}">${t('sentB')}</button><button class="sbtn" data-say="${si}">${t('listen')}</button>${showAll?`<span class="tr">${esc(s[L])}</span>`:''}</span>`}).join('');
- const qz=QZ[cur]||[];
- $('sQuiz').innerHTML=`<span class="pill">${t('quiz')}</span><h3 style="margin:8px 0 0">${t('sQuiz')}</h3>`+qz.map((q,qi)=>`<div class="q" data-s="${q[2]}" data-id="s:${cur}:${qi}"><p>${qi+1}. ${esc(q[0])}</p><div class="opts">${shuffle(q[1].map((o,oi)=>({o,oi}))).map(x=>`<button class="opt" data-ok="${x.oi===0?1:0}">${esc(x.o)}</button>`).join('')}</div><div class="feedback no" style="font-weight:600"></div></div>`).join('')+'<div class="feedback good" id="sqFb"></div>';
-}
-$('sQuiz').addEventListener('click',e=>{
- const b=e.target.closest('.opt');if(!b)return;const q=b.closest('.q');if(q.dataset.solved)return;const fb=q.querySelector('.feedback');
- if(b.dataset.ok==='1'){b.classList.add('right');q.dataset.solved=1;closeSheet();
-  finish(q.dataset.id,r=>{fb.className='feedback good';fb.textContent=t('correct')+ptsText(r)});renderStoryBtns();
-  if([...$('sQuiz').querySelectorAll('.q')].every(x=>x.dataset.solved))$('sqFb').textContent=t('quizDone')}
- else{miss(q.dataset.id);b.disabled=true;b.classList.add('wrong');fb.textContent=t('hintS');mark(null,q.dataset.s);const el=document.querySelector(`.sent[data-s="${q.dataset.s}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
-});
-$('story').addEventListener('click',e=>{
- const st=STORIES[cur],L=LI[S.lang],x=e.target;
+let thF=-1,showAll=false,QS={}; // QS: odgovori na pitanja dok je aplikacija otvorena
+PAGES.read={tab:'/read',up:'/',title:()=>t('tRead'),html:()=>`<div class="bar scroll">${[-1,...UI.TH.keys()].map(i=>btn('theme',i,i<0?t('all'):esc(UI.TH[i][li()]),'chipbtn',`aria-pressed="${thF===i}"`)).join('')}</div>
+ <div class="stories">${STORIES.map((s,i)=>thF>=0&&s.th!==thF?'':`<button class="scard" data-go="/story/${i}"><img src="img/s${i}.webp" alt="" width="1200" height="675" loading="lazy"><span class="st"><b>${esc(L3(s.t))}</b><span><i class="pill">${s.lvl}</i> ${doneOf(storyIds(i))===QZ[i].length?`<i class="okk">✓</i>`:`<small>${doneOf(storyIds(i))} / ${QZ[i].length}</small>`}</span></span></button>`).join('')}</div>`};
+ACT.theme=v=>{thF=+v;render()};
+PAGES.story={tab:'/read',up:'/read',keep:true,ok:a=>!!STORIES[a],title:a=>L3(STORIES[a].t),html:a=>{
+ const st=STORIES[a],L=li()+1;
+ return`<h1>${esc(L3(st.t))}</h1><img class="pic" src="img/s${a}.webp" alt="" width="1200" height="675">
+ <p class="mut">${t('rP')}</p>
+ <div class="bar">${btn('all','',t(showAll?'hideTr':'showTr'),'chipbtn',`aria-pressed="${showAll}"`)}${btn('slow','',t('slow'),'chipbtn',`aria-pressed="${!!S.slow}"`)}${btn('readAll','',ic('sound')+t('readAll'),'chipbtn')}</div>
+ <article class="story" id="story">${st.s.map((s,si)=>`<div class="sent" data-s="${si}">${s[0].split(/([A-Za-zÄÖÜäöüß]+)/).map((p,i)=>i%2?`<span class="w" data-w="${esc(p.toLowerCase())}" data-s="${si}">${esc(p)}</span>`:esc(p)).join('')}<span class="sb"><button class="sbtn" data-tr="${si}">${t('sentB')}</button><button class="sbtn" data-say="${si}">${ic('sound')}${t('listen')}</button></span>${showAll?`<span class="tr">${esc(s[L])}</span>`:''}</div>`).join('')}</article>
+ <section class="card" id="quiz"><h2>${t('sQuiz')}</h2>${QZ[a].map((q,qi)=>`<div id="q-${a}-${qi}">${question(`s:${a}:${qi}`,q[0],q[1],qi+1+'. ')}</div>`).join('')}</section>
+ <div class="pager">${a>0?`<button class="btn alt" data-go="/story/${a-1}">${ic('left')}<span>${t('prev')}</span></button>`:'<span></span>'}<b>${+a+1} / ${STORIES.length}</b>${a<STORIES.length-1?`<button class="btn alt" data-go="/story/${+a+1}"><span>${t('nextB')}</span>${ic('right')}</button>`:'<span></span>'}</div>`},
+ after:()=>{$('story').onclick=storyClick}};
+ACT.all=()=>{showAll=!showAll;const y=scrollY;render();scrollTo(0,y)};
+ACT.slow=(v,b)=>{S.slow=!S.slow;save();b.setAttribute('aria-pressed',S.slow);speechSynthesis?.cancel?.()};
+ACT.readAll=()=>say(STORIES[arg].s.map(s=>s[0]).join(' '));
+
+/* Pitanje sa ponuđenim odgovorima; koriste ga priče i gramatika. */
+function question(id,text,opts,num=''){
+ const q=QS[id]||={o:shuffle(opts),right:opts[0],wrong:[],res:null};const ok=q.res!==null;
+ return`<div class="q" data-q="${id}"><p>${num}${ok&&text.includes('___')?esc(text).replace('___',`<em>${esc(q.right)}</em>`):esc(text)}</p><div class="opts">${q.o.map((o,i)=>btn('opt',i,esc(o),`opt${ok&&o===q.right?' right':''}${q.wrong.includes(o)?' wrong':''}`,ok||q.wrong.includes(o)?'disabled':'')).join('')}</div><div class="feedback ${ok?'good':'no'}" role="status">${ok?esc(t('correct')+ptsText(q.res)):q.wrong.length?esc(t(id[0]==='s'?'hintS':'wrongForm')):''}</div></div>`}
+ACT.opt=(v,b)=>{
+ const id=b.closest('.q').dataset.q,q=QS[id],o=q.o[v],[k,a,i]=id.split(':');
+ const redraw=()=>{if(k==='s'){const e=$(`q-${a}-${i}`);if(e)e.innerHTML=question(id,QZ[a][i][0],QZ[a][i][1],+i+1+'. ')}else if(page==='topic')drawTopic(a)};
+ if(o===q.right){q.res='';if(k==='g')say(GR[a].q[i][0].replace('___',o));finish(id,r=>{q.res=r;redraw()});mark()}
+ else{q.wrong.push(o);miss(id);redraw();
+  if(k==='s'){const e=document.querySelector(`.sent[data-s="${QZ[a][i][2]}"]`);mark(e);e.scrollIntoView({behavior:'smooth',block:'center'})}}};
+
+function mark(sent,word){document.querySelectorAll('.w.on,.sent.on').forEach(x=>x.classList.remove('on'));sent?.classList.add('on');word?.classList.add('on')}
+function storyClick(e){
+ const st=STORIES[arg],x=e.target.closest('button,.w');if(!x)return;
  if(x.dataset.say!=null){say(st.s[x.dataset.say][0]);return}
- if(x.dataset.tr!=null){const s=st.s[x.dataset.tr];mark(null,x.dataset.tr);openSheet(s[0],s[L],'',null);return}
- if(x.classList.contains('w')){
-  const d=DICT[x.dataset.w],s=st.s[x.dataset.s];
-  document.querySelectorAll('.w.on').forEach(y=>y.classList.remove('on'));x.classList.add('on');mark(x,x.dataset.s);
-  openSheet(x.textContent,d?d[S.lang]:t('noDict'),s[L],d?x.textContent:null)}
-});
-function mark(w,si){document.querySelectorAll('.sent.on').forEach(x=>x.classList.remove('on'));if(!w)document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'));const el=document.querySelector(`.sent[data-s="${si}"]`);if(el)el.classList.add('on')}
-function openSheet(w,tr,s,saveable){selW=saveable?saveable.toLowerCase():null;$('shW').textContent=w;$('shT').textContent=tr;$('shS').textContent=s;$('shSave').hidden=!saveable;$('shSave').textContent=selW&&S.saved.includes(selW)?t('saved'):t('save');$('sheet').hidden=false}
-function closeSheet(){$('sheet').hidden=true;document.querySelectorAll('.w.on,.sent.on').forEach(x=>x.classList.remove('on'))}
-$('shX').onclick=closeSheet;$('shSay').onclick=()=>say($('shW').textContent);
-$('shSave').onclick=()=>{if(!selW||S.saved.includes(selW))return;S.saved.unshift(selW);savedChanged();$('shSave').textContent=t('saved');renderSaved()};
-function renderSaved(){$('noSaved').hidden=S.saved.length>0;$('savedList').innerHTML=S.saved.map(k=>{const d=DICT[k];return`<li><span><b>${esc(k)}</b> – ${esc(d?d[S.lang]:'')}</span><button data-del="${esc(k)}">${t('del')}</button></li>`}).join('');stats();trainBtns()}
-$('savedList').addEventListener('click',e=>{const k=e.target.dataset.del;if(k==null)return;S.saved=S.saved.filter(x=>x!==k);savedChanged();renderSaved()});
-$('toggleTr').onclick=()=>{showAll=!showAll;$('toggleTr').textContent=t(showAll?'hideTr':'showTr');renderStory()};
-$('slowBtn').onclick=()=>{S.slow=!S.slow;save();$('slowBtn').setAttribute('aria-pressed',S.slow);if(speechSynthesis.speaking)speechSynthesis.cancel()};
-$('readAll').onclick=()=>say(STORIES[cur].s.map(s=>s[0]).join(' '));
+ const si=x.dataset.tr??x.dataset.s,s=st.s[si];mark(x.closest('.sent'),x.classList.contains('w')?x:null);
+ if(x.dataset.tr!=null){ // cela rečenica: prevod i objašnjenje glagola u njoj
+  const seen=new Set(),notes=(s[0].match(/[A-Za-zÄÖÜäöüß]+/g)||[]).filter(w=>{const g=NOTES[arg]?.[si]?.[w.toLowerCase()];return g&&/^(prae|perf|plusq|fut|k[12]|pas|subj|zu|inf)/.test(g)&&!seen.has(g)&&seen.add(g)}).map(w=>`<li><b>${esc(w)}</b> ${esc(grammar(arg,si,w.toLowerCase(),li()))}</li>`).join('');
+  openSheet({say:s[0],head:`<span class="ssm">${esc(s[0])}</span>`,tr:s[li()+1],notes:notes&&`<ul>${notes}</ul>`});return}
+ const w=x.dataset.w,d=DICT[w],form=x.textContent,n=/^[A-ZÄÖÜ]/.test(form)&&NOUN[w];
+ openSheet({say:n?n[0]+' '+n[1]:form,word:d&&w,head:n?nounHtml(n)+(n[1]!==form?` <small>(${esc(form)})</small>`:''):esc(form),tr:d?(n?trD(w):d[S.lang]):t('noDict'),sent:s[li()+1],notes:esc(grammar(arg,si,w,li()))})}
+let SH=null,cw=null; // cw: na Androidu dugme „nazad“ prvo zatvara karticu
+function openSheet(o){SH=o;drawSheet();$('sheet').hidden=false;
+ if(window.CloseWatcher&&!cw)try{cw=new CloseWatcher();cw.onclose=()=>{cw=null;closeSheet()}}catch(e){}
+ // izabrana reč ne sme da ostane ispod kartice
+ const on=document.querySelector('.w.on,.sent.on');if(on){const d=on.getBoundingClientRect().bottom-($('sheet').getBoundingClientRect().top-16);if(d>0)scrollBy({top:d,behavior:'smooth'})}}
+function drawSheet(){const o=SH,sv=o.word&&S.saved.includes(o.word);
+ $('sheet').innerHTML=`<div class="wrap"><button class="shx" data-do="shX" aria-label="${t('close')}">${ic('x')}</button><div id="shW" lang="de">${o.head}</div><div id="shT">${esc(o.tr)}</div>${o.notes?`<div class="note"><b>${t('gramL')}</b> ${o.notes}</div>`:''}${o.sent?`<div id="shS">${esc(o.sent)}</div>`:''}<div class="rowbtns">${btn('shSay','',ic('sound')+t('Listen'))}${o.word?btn('shSave','',(sv?'✓ ':'')+t(sv?'saved':'save'),'btn alt',sv?'disabled':''):''}</div></div>`}
+function closeSheet(){if(cw){const c=cw;cw=null;c.onclose=null;c.destroy()}$('sheet').hidden=true;SH=null;mark()}
+ACT.shX=closeSheet;ACT.shSay=()=>say(SH.say);
+ACT.shSave=()=>{S.saved.unshift(SH.word);savedChanged();drawSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+document.addEventListener('pointerdown',e=>{if(!$('sheet').hidden&&!e.target.closest('#sheet,.w,.sbtn'))closeSheet()});
 
-/* ---------- RED REČI ---------- */
-let oi=0,oPos=0,oMiss=0,oRes=null,oDone=false,oPool=[],oFbK=null;
-function renderOrder(reset=true){
- const o=ORDER[oi],ans=o[0].split(' ');
- if(reset){oPos=0;oMiss=missed('o:'+oi);oRes=null;oDone=false;oFbK=null;oPool=shuffle(ans.map((w,i)=>({w,i})))}
- $('oProg').style.width=(oi/ORDER.length*100)+'%';
- $('oTag').textContent=`${oi+1} / ${ORDER.length} · ${L3(o[4])}`;
- $('oHint').textContent=o[LI[S.lang]];
- $('oAns').innerHTML=ans.slice(0,oPos).map(w=>`<span class="tk ok">${esc(w)}</span>`).join('')+(oDone?'<span style="font-size:24px">.</span>':'');
- $('oPool').innerHTML=oPool.filter(x=>!x.used).map(x=>`<button class="tk" data-i2="${x.i}">${esc(x.w)}</button>`).join('');
- $('oRule').innerHTML=`<b>${t('rule')}</b> `+L3(o[5]);$('oRule').hidden=!oDone;$('oNext').hidden=!oDone;$('oSay').hidden=!oDone;$('oSkip').hidden=oDone;
- oFeedback();
-}
-function oFeedback(){const f=$('oFb');if(!oFbK){f.textContent='';return}
- if(oFbK==='bad'){f.className='feedback no';f.textContent=t('wrongW')}
- else{f.className='feedback good';f.textContent=(oMiss?`${t('correct')} (${t('mistakes')}: ${oMiss})`:t('perfect'))+ptsText(oRes)}}
-$('oPool').addEventListener('click',e=>{
- const b=e.target.closest('.tk');if(!b||oDone)return;
- const o=ORDER[oi],ans=o[0].split(' '),x=oPool.find(y=>y.i==b.dataset.i2);
- if(x.w===ans[oPos]){oPool.find(y=>!y.used&&y.w===x.w).used=1;oPos++;
-  if(oPos===ans.length){oDone=true;oFbK='ok';say(o[0]);const at=oi;finish('o:'+oi,r=>{if(oi===at&&oDone){oRes=r;oFeedback()}})}
-  renderOrder(false)}
- else{oMiss++;miss('o:'+oi);oFbK='bad';b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');oFeedback()}
-});
-$('oNext').onclick=()=>{oi=(oi+1)%ORDER.length;renderOrder()};
-$('oSkip').onclick=()=>{oi=(oi+1)%ORDER.length;renderOrder()};
-$('oSay').onclick=()=>say(ORDER[oi][0]);
-
-/* ---------- VREMENA ---------- */
-let tk='perf';
-$('tTenses').innerHTML=TENSES.map(x=>`<button class="chipbtn" data-k="${x.k}">${x.n}</button>`).join('');
-function renderTense(){
- const v=V[$('tVerb').value||0],p=+($('tPer').value||0),T=TENSES.find(x=>x.k===tk),s=sentence(v,p,tk),em=x=>`<em>${esc(x)}</em>`;
- document.querySelectorAll('#tTenses button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===tk));
- $('tDot').style.left=T.x+'%';$('tDot').className='dot'+(T.irr?' irr':'');
- $('tSent').innerHTML=`${cap(PERS[p])} ${em(s.fin)} ${esc(v.c)}${s.rest.map(x=>' '+em(x)).join('')}.`;
- $('tTr').textContent=`${T.n} = ${L3(T.d)} · ${v.tr[li()]}`;
- $('tRule').innerHTML=L3(T.r);
-}
-$('tTenses').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tk=b.dataset.k;renderTense();say(sentence(V[$('tVerb').value],+$('tPer').value,tk).txt)});
-$('tVerb').onchange=renderTense;$('tPer').onchange=renderTense;
-
-let X=null;
-function newTask(){
- const v=V[Math.random()*V.length|0],p=Math.random()*6|0,T=TENSES[Math.random()*TENSES.length|0],s=sentence(v,p,T.k),need=[s.fin,...s.rest];
- const other=AUX[v.a==='sein'?'haben':'sein'];
- const cand=[v.pr[p],v.pt[p],v.i,v.p2,other.pr[p],other.pt[p],AUX.werden.pr[p],v.pr[(p+2)%6],'sein','haben'];
- const pool=[...need];for(const c of shuffle(cand)){if(pool.length>=need.length+4)break;if(!pool.includes(c))pool.push(c)}
- const id=`t:${v.i}:${p}:${T.k}`;
- X={id,v,p,T,s,need,pos:0,res:null,fb:null,pool:shuffle(pool).map((w,i)=>({w,i}))};
- drawTaskHead();drawTask();
-}
-function drawTaskHead(){
- if(!X)return;
- $('xTask').innerHTML=`<b>${esc(X.v.i)}</b> (${esc(X.v.tr[li()])}) · ${t('pers')} <b>${esc(PERSL[X.p][li()])}</b> · ${t('tense')} <b>${X.T.n}</b>`;
- const done=X.pos>=X.need.length,f=$('xFb');
- if(!X.fb)f.textContent='';else if(X.fb==='ok'){f.className='feedback good';f.textContent=t('correct')+ptsText(X.res)}else{f.className='feedback no';f.textContent=t(X.fb)}
- $('xRule').innerHTML=L3(X.T.r);$('xRule').hidden=!done;$('xTbl').hidden=!done;
- if(done)$('xTbl').innerHTML=TENSES.map(T=>`<tr class="${T.k===X.T.k?'cur':''}"><td>${T.n}</td><td>${esc(sentence(X.v,X.p,T.k).txt)}</td></tr>`).join('');
-}
-function drawTask(){
- const sl=i=>`<span class="slot${i<X.pos?' full':''}">${i<X.pos?esc(X.need[i]):'&nbsp;'}</span>`;
- $('xSlots').innerHTML=`<span>${cap(PERS[X.p])}</span>${sl(0)}<span>${esc(X.v.c)}</span>${X.need.slice(1).map((_,i)=>sl(i+1)).join('')}<span>.</span>`;
- $('xPool').innerHTML=X.pos>=X.need.length?'':X.pool.filter(x=>!x.used).map(x=>`<button class="tk" data-i2="${x.i}">${esc(x.w)}</button>`).join('');
-}
-$('xPool').addEventListener('click',e=>{
- const b=e.target.closest('.tk');if(!b)return;const x=X.pool.find(y=>y.i==b.dataset.i2);
- if(x.w===X.need[X.pos]){x.used=1;X.pos++;drawTask();
-  if(X.pos===X.need.length){X.fb='ok';say(X.s.txt);const x0=X;finish(X.id,r=>{x0.res=r;if(X===x0)drawTaskHead()})}else X.fb=null;drawTaskHead()}
- else{miss(X.id);X.fb=X.pos===0?'firstFin':'wrongForm';b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');drawTaskHead()}
-});
-$('xNext').onclick=newTask;
-
-/* ---------- GRAMATIKA ---------- */
-let gi=0;
-function renderTopics(){$('topics').innerHTML=GR.map((g,i)=>`<button class="topic${topicDone(i)?' done':''}" aria-pressed="${i===gi}" data-i2="${i}"><b>${esc(L3(g.t))}</b><span>${g.l}</span></button>`).join('')}
-$('topics').addEventListener('click',e=>{const b=e.target.closest('.topic');if(!b)return;gi=+b.dataset.i2;renderTopics();renderGram();$('gCard').scrollIntoView({behavior:'smooth',block:'start'})});
-function renderGram(){
- const g=GR[gi];
- $('gCard').innerHTML=`<span class="pill">${g.l}</span><h3 style="font-size:24px;margin:8px 0">${esc(L3(g.t))}</h3><p style="margin:0">${L3(g.r)}</p>
- <ul class="ex">${g.e.map(x=>`<li><b>${esc(x[0])}</b><br><span class="mut">${esc(L3(x[1]))}</span></li>`).join('')}</ul>
- <h4 style="margin:18px 0 0">${t('quiz')}</h4>${g.q.map((q,qi)=>`<div class="q" data-id="g:${gi}:${qi}"><p>${esc(q[0])}</p><div class="opts">${shuffle(q[1].map((o,oi)=>({o,oi}))).map(x=>`<button class="opt" data-ok="${x.oi===0?1:0}">${esc(x.o)}</button>`).join('')}</div><div class="feedback good"></div></div>`).join('')}
- <div class="feedback" id="gFb"></div>`;
-}
-$('gCard').addEventListener('click',e=>{
- const b=e.target.closest('.opt');if(!b)return;const q=b.closest('.q');if(q.dataset.solved)return;
- if(b.dataset.ok==='1'){b.classList.add('right');q.dataset.solved=1;finish(q.dataset.id,r=>{q.querySelector('.feedback').textContent=t('correct')+ptsText(r)});renderTopics();say(q.querySelector('p').textContent.replace('___',b.textContent));
-  if([...$('gCard').querySelectorAll('.q')].every(x=>x.dataset.solved)){$('gFb').className='feedback good';$('gFb').textContent=t('topicDone')}}
- else{miss(q.dataset.id);b.disabled=true;b.classList.add('wrong')}
-});
-
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+/* ---------- SAČUVANE REČI ---------- */
+PAGES.words={tab:'/words',up:'/',title:()=>t('savedW'),html:()=>!S.saved.length?`<div class="card"><p>${t('noSaved')}</p><button class="btn" data-go="/read">${t('tRead')}</button></div>`:
+ `<div class="bar"><button class="btn" data-go="/cards">${t('trCards')}</button><button class="btn" data-go="/myart">${t('trArt')}</button></div>
+ <ul class="saved">${S.saved.map(k=>{const n=NOUN[k];return`<li>${btn('sayW',k,ic('sound'),'icb',`aria-label="${t('Listen')}"`)}<span><b lang="de">${n?nounHtml(n):esc(k)}</b><small>${esc(trL(k))}</small></span>${btn('delW',k,ic('x'),'icb',`aria-label="${t('del')}"`)}</li>`}).join('')}</ul>`};
+ACT.sayW=k=>{const n=NOUN[k];say(n?n.join(' '):k)};
+ACT.delW=k=>{const i=S.saved.indexOf(k);S.saved.splice(i,1);savedChanged();const y=scrollY;render();scrollTo(0,y);
+ toast(t('removed'),t('undo'),()=>{if(!S.saved.includes(k)){S.saved.splice(i,0,k);savedChanged();if(page==='words')render()}})};

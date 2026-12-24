@@ -1,6 +1,6 @@
 // Ispisuje SQL sa svim vežbama iz js/content.js. Pokreni posle dodavanja sadržaja: node tools/items.js > supabase/items.sql
 const fs=require('fs'),path=require('path'),vm=require('vm');
-const src=['content.js','content2.js'].map(f=>fs.readFileSync(path.join(__dirname,'../js',f),'utf8')).join('\n');
+const src=['content.js','content2.js','content3.js'].map(f=>fs.readFileSync(path.join(__dirname,'../js',f),'utf8')).join('\n');
 const {QZ,ORDER,V,TENSES,GR,NOUN}=vm.runInNewContext(src+';({QZ,ORDER,V,TENSES,GR,NOUN})');
 const TB={praes:4,praet:6,perf:6,plusq:8,fut1:8,k2:8,fut2:10,k2v:10},rows=[];
 QZ.forEach((s,i)=>s.forEach((_,q)=>rows.push([`s:${i}:${q}`,'story',6,`s${i}`])));
