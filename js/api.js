@@ -15,13 +15,24 @@ async function signIn(nick,password){
  const {data,error}=await sb.auth.signInWithPassword({email:await nickMail(nick),password});
  if(error)throw new Error(error.code==='invalid_credentials'?'login':error.status===429?'too_many':'net');
  const uid=data.user.id;
- if(S.user!==uid){S.user=uid;S.done={}}
+ // reči sačuvane bez naloga dodaju se onima sa naloga
+ const guestWords=S.user?[]:S.saved;
+ if(S.user!==uid){S.user=uid;S.done={};S.saved=[];S.dirty=false}
  S.nick=nick.trim();save();
- await refreshMe();flush()}
-function forget(){S.user=null;S.nick='';S.pts=0;S.streak=0;S.done={};S.miss={};save();onMe()}
+ await refreshMe();
+ const add=guestWords.filter(w=>!S.saved.includes(w));
+ if(add.length){S.saved=[...add,...S.saved];savedChanged();onMe()}
+ flush()}
+// spisak reči se šalje ceo; dirty ostaje dok baza ne potvrdi
+function savedChanged(){S.dirty=true;save();pushSaved()}
+async function pushSaved(){
+ if(!S.user||!S.dirty)return;const sent=S.saved.join('|');
+ const {error}=await sb.rpc('set_saved',{words:S.saved});
+ if(!error){if(S.saved.join('|')===sent){S.dirty=false;save()}else pushSaved()}}
+function forget(){S.user=null;S.nick='';S.pts=0;S.streak=0;S.done={};S.miss={};S.saved=[];S.dirty=false;save();onMe()}
 async function signOut(){await sb.auth.signOut({scope:'local'});forget()}
-function takeMe(m){if(!m)return;S.nick=m.nick;S.pts=m.points;S.streak=m.streak;m.done.forEach(k=>S.done[k]=1);save();onMe()}
-async function refreshMe(){if(!S.user)return;const {data,error}=await sb.rpc('my_stats');if(error)return;if(data)takeMe(data);else await signOut()}
+function takeMe(m){if(!m)return;S.nick=m.nick;S.pts=m.points;S.streak=m.streak;if(!S.dirty)S.saved=m.saved;m.done.forEach(k=>S.done[k]=1);save();onMe()}
+async function refreshMe(){if(!S.user)return;await pushSaved();const {data,error}=await sb.rpc('my_stats');if(error)return;if(data)takeMe(data);else await signOut()}
 
 /* Red za slanje: vežbe urađene bez interneta ili pre prijave čekaju ovde. */
 const QKEY='deB1B2q',waiters={};
@@ -47,4 +58,4 @@ async function flush(){
   data.results.forEach(r=>settle(r.id,r));takeMe(data.me);
   if(data.bonus)toast(`${t('bonus')} +${data.bonus}`);
  }}finally{busy=false;if(again){again=false;flush()}}}
-addEventListener('online',()=>flush());
+addEventListener('online',()=>{pushSaved();flush()});

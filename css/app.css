@@ -148,3 +148,7 @@ nav button{flex:none}
  nav{margin-inline:-16px;padding-inline:8px;scrollbar-width:none}
  nav button{padding:12px 11px}
 }
+.pic{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:18px;background:var(--soft)}
+.tw{font-size:19px;font-weight:600;color:var(--mut);margin:0 0 12px}
+#train .opt:disabled{opacity:1}
+@media (min-width:760px){.pic{aspect-ratio:21/9}}

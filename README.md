@@ -13,7 +13,7 @@ Adresa: https://nebojsavukic.github.io/deutsch-b1-b2/
 
 ## Dodavanje sadržaja
 
-1. Novu priču, rečenicu ili temu dodaj na kraj niza u `js/content.js`. Redni broj je oznaka vežbe u bazi.
+1. Novu priču, rečenicu ili temu dodaj na kraj u `js/content2.js`, a sliku kao `img/sN.webp`. Redni broj je oznaka vežbe u bazi.
 2. Pokreni `node tools/items.js` i izvrši dobijeni SQL u bazi.
 
 ## Pokretanje na računaru

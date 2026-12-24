@@ -55,7 +55,7 @@ $('dlg').addEventListener('cancel',e=>{if(mode==='code')e.preventDefault()});
 $('dlg').addEventListener('close',()=>{lastCode=''});
 $('accBtn').onclick=()=>openDlg(S.user?'account':'signup');
 // posle promene bodova ili prijave osveži sve što zavisi od napretka
-function onMe(){stats();renderStoryBtns();renderTopics();if(S.tab==='rank'&&!busy)loadRank()}
+function onMe(){renderSaved();renderStoryBtns();renderTopics();if(S.tab==='rank'&&!busy)loadRank()}
 function applyAccount(){if(S.tab==='rank')loadRank()}
 
 /* ---------- INSTALACIJA I DELJENJE ---------- */

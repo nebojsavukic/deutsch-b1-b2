@@ -24,7 +24,7 @@ const t=k=>UI[k][li()];
 let thF=-1;
 const L3=x=>Array.isArray(x)?x[li()]:x;
 function stats(){$('sPts').textContent=S.pts;$('accBtn').textContent=S.user?S.nick:t('login');$('sStreak').textContent=S.streak;$('sSaved').textContent=S.saved.length}
-function say(x){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='de-DE';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function say(x){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='de-DE';u.rate=S.slow?.75:1;speechSynthesis.speak(u)}catch(e){}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- JEZIK I KARTICE ---------- */
@@ -32,6 +32,7 @@ function applyUI(){
  document.documentElement.lang=S.lang;
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
  $('toggleTr').textContent=t(showAll?'hideTr':'showTr');
+ $('slowBtn').textContent=t('slow');$('slowBtn').setAttribute('aria-pressed',!!S.slow);
  $('sheet').setAttribute('aria-label',t('tRead'));
  const vs=$('tVerb').value,ps=$('tPer').value;
  $('tVerb').innerHTML=V.map((v,i)=>`<option value="${i}">${v.i} – ${esc(v.tr[li()])}</option>`).join('');
@@ -52,6 +53,7 @@ $('themeBtns').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('storyBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i2;renderStoryBtns();renderStory();applyUI();closeSheet()});
 function renderStory(){
  const st=STORIES[cur],L=LI[S.lang];
+ $('storyPic').src=`img/s${cur}.webp`;$('storyPic').alt=L3(st.t);
  $('story').innerHTML=st.s.map((s,si)=>{
   const html=s[0].split(/([A-Za-zÄÖÜäöüß]+)/).map((p,i)=>i%2?`<span class="w" data-w="${esc(p.toLowerCase())}" data-s="${si}">${esc(p)}</span>`:esc(p)).join('');
   return `<span class="sent" data-s="${si}">${html}<button class="sbtn" data-tr="${si}">${t('sentB')}</button><button class="sbtn" data-say="${si}">${t('listen')}</button>${showAll?`<span class="tr">${esc(s[L])}</span>`:''}</span>`}).join('');
@@ -78,10 +80,11 @@ function mark(w,si){document.querySelectorAll('.sent.on').forEach(x=>x.classList
 function openSheet(w,tr,s,saveable){selW=saveable?saveable.toLowerCase():null;$('shW').textContent=w;$('shT').textContent=tr;$('shS').textContent=s;$('shSave').hidden=!saveable;$('shSave').textContent=selW&&S.saved.includes(selW)?t('saved'):t('save');$('sheet').hidden=false}
 function closeSheet(){$('sheet').hidden=true;document.querySelectorAll('.w.on,.sent.on').forEach(x=>x.classList.remove('on'))}
 $('shX').onclick=closeSheet;$('shSay').onclick=()=>say($('shW').textContent);
-$('shSave').onclick=()=>{if(!selW||S.saved.includes(selW))return;S.saved.unshift(selW);save();$('shSave').textContent=t('saved');renderSaved()};
-function renderSaved(){$('noSaved').hidden=S.saved.length>0;$('savedList').innerHTML=S.saved.map(k=>{const d=DICT[k];return`<li><span><b>${esc(k)}</b> – ${esc(d?d[S.lang]:'')}</span><button data-del="${esc(k)}">${t('del')}</button></li>`}).join('');stats()}
-$('savedList').addEventListener('click',e=>{const k=e.target.dataset.del;if(k==null)return;S.saved=S.saved.filter(x=>x!==k);save();renderSaved()});
+$('shSave').onclick=()=>{if(!selW||S.saved.includes(selW))return;S.saved.unshift(selW);savedChanged();$('shSave').textContent=t('saved');renderSaved()};
+function renderSaved(){$('noSaved').hidden=S.saved.length>0;$('savedList').innerHTML=S.saved.map(k=>{const d=DICT[k];return`<li><span><b>${esc(k)}</b> – ${esc(d?d[S.lang]:'')}</span><button data-del="${esc(k)}">${t('del')}</button></li>`}).join('');stats();trainBtns()}
+$('savedList').addEventListener('click',e=>{const k=e.target.dataset.del;if(k==null)return;S.saved=S.saved.filter(x=>x!==k);savedChanged();renderSaved()});
 $('toggleTr').onclick=()=>{showAll=!showAll;$('toggleTr').textContent=t(showAll?'hideTr':'showTr');renderStory()};
+$('slowBtn').onclick=()=>{S.slow=!S.slow;save();$('slowBtn').setAttribute('aria-pressed',S.slow);if(speechSynthesis.speaking)speechSynthesis.cancel()};
 $('readAll').onclick=()=>say(STORIES[cur].s.map(s=>s[0]).join(' '));
 
 /* ---------- RED REČI ---------- */
