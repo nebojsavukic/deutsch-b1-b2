@@ -1,0 +1,2 @@
+{"id":"./","name":"Deutsch B1–B2","short_name":"Deutsch","description":"Deutsch lernen mit Geschichten, Übungen und Rangliste.","lang":"de","start_url":"./","scope":"./","display":"standalone","background_color":"#0f4c81","theme_color":"#0f4c81","categories":["education"],
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

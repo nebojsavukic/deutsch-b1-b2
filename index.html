@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deutsch B1–B2</title>
+<meta name="description" content="Uči nemački na nivou B1–B2: priče, red reči, vremena i gramatika, uz bodove i rang listu.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://yovprhtuwfxkdijketyu.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0f4c81">
+<meta property="og:title" content="Deutsch B1–B2">
+<meta property="og:description" content="Deutsch lernen mit Geschichten, Übungen und Rangliste.">
+<meta property="og:image" content="https://nebojsavukic.github.io/deutsch-b1-b2/icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="brand">Deutsch B1–B2<small data-i="sub">Čitaj, slaži rečenice, gradi vremena, savladaj gramatiku</small></div>
+   <div class="hbtns">
+    <button class="hbtn" id="instBtn" data-i="install"></button>
+    <button class="hbtn" id="shareBtn" data-i="share"></button>
+    <button class="hbtn main" id="accBtn"></button>
+   </div>
+   <div class="stats">
+    <div class="stat"><b id="sPts">0</b><span data-i="pts">bodova</span></div>
+    <div class="stat"><b id="sStreak">0</b><span data-i="streak">dana zaredom</span></div>
+    <div class="stat"><b id="sSaved">0</b><span data-i="mywordsN">mojih reči</span></div>
+   </div>
+  </div>
+  <div class="langs" id="langs"><span data-i="lang">Jezik:</span>
+   <button data-l="sr">Srpski</button><button data-l="en">English</button><button data-l="hi">हिन्दी</button>
+  </div>
+  <nav role="tablist" id="tabs">
+   <button role="tab" data-t="read" data-i="tRead">Čitanje</button>
+   <button role="tab" data-t="order" data-i="tOrder">Red reči</button>
+   <button role="tab" data-t="tense" data-i="tTense">Vremena</button>
+   <button role="tab" data-t="gram" data-i="tGram">Gramatika</button>
+   <button role="tab" data-t="rank" data-i="tRank">Rang lista</button>
+  </nav>
+ </div>
+</header>
+
+<main class="wrap">
+
+<section id="read">
+ <h2 data-i="rH">Čitaj i klikni na reč</h2>
+ <p class="mut" data-i="rP"></p>
+ <div class="bar" id="themeBtns" style="margin-bottom:8px"></div>
+ <div class="bar" id="storyBtns" style="margin-top:0"></div>
+ <article class="story" id="story"></article>
+ <div class="card" id="sQuiz" style="margin-top:18px"></div>
+ <div class="rowbtns">
+  <button class="btn alt" id="toggleTr"></button>
+  <button class="btn alt" id="readAll" data-i="readAll"></button>
+ </div>
+ <div class="saved"><h3 style="margin:0" data-i="myW"></h3><p class="mut" id="noSaved" style="margin:4px 0" data-i="noSaved"></p><ul id="savedList"></ul></div>
+</section>
+
+<section id="order" hidden>
+ <h2 data-i="oH"></h2>
+ <p class="mut" data-i="oP"></p>
+ <div class="prog"><i id="oProg"></i></div>
+ <div class="card">
+  <span class="pill" id="oTag"></span>
+  <p class="hint" id="oHint" style="margin-top:10px"></p>
+  <div class="answer" id="oAns"></div>
+  <div class="pool" id="oPool"></div>
+  <div class="feedback" id="oFb"></div>
+  <div class="rule" id="oRule" hidden></div>
+  <div class="rowbtns"><button class="btn alt" id="oSay" hidden data-i="Listen"></button><button class="btn alt" id="oSkip" data-i="skip"></button><button class="btn" id="oNext" hidden data-i="next"></button></div>
+ </div>
+</section>
+
+<section id="tense" hidden>
+ <h2 data-i="tH"></h2>
+ <p class="mut" data-i="tP"></p>
+ <div class="grid2">
+  <div class="card">
+   <div class="grid2" style="gap:10px">
+    <div><label class="f" for="tVerb" data-i="verb"></label><select id="tVerb"></select></div>
+    <div><label class="f" for="tPer" data-i="person"></label><select id="tPer"></select></div>
+   </div>
+   <div class="bar" id="tTenses" style="margin-bottom:6px"></div>
+   <div class="tl" id="tl"><div class="ln"></div><div class="now"></div><div class="dot" id="tDot"></div>
+    <span class="lb" style="left:10%" data-i="tlPre"></span><span class="lb" style="left:33%" data-i="tlPast"></span><span class="lb" style="left:55%" data-i="tlNow"></span><span class="lb" style="left:84%" data-i="tlFut"></span></div>
+   <p class="big" id="tSent"></p>
+   <p class="mut" id="tTr" style="margin:0"></p>
+   <div class="rule" id="tRule"></div>
+  </div>
+  <div class="card">
+   <span class="pill" data-i="ex"></span>
+   <p class="hint" style="margin-top:10px" id="xTask"></p>
+   <div class="slots" id="xSlots"></div>
+   <div class="pool" id="xPool"></div>
+   <div class="feedback" id="xFb"></div>
+   <div class="rule" id="xRule" hidden></div>
+   <div class="rowbtns"><button class="btn" id="xNext" data-i="newT"></button></div>
+   <table class="tbl" id="xTbl" hidden></table>
+  </div>
+ </div>
+</section>
+
+<section id="gram" hidden>
+ <h2 data-i="gH"></h2>
+ <p class="mut" data-i="gP"></p>
+ <div class="topics" id="topics"></div>
+ <div class="card" id="gCard"></div>
+</section>
+
+<section id="rank" hidden>
+ <h2 data-i="tRank"></h2>
+ <p class="mut" data-i="kP"></p>
+ <div class="bar" id="kPeriod"></div>
+ <div id="kBody" aria-live="polite"></div>
+ <details class="how"><summary data-i="kHow"></summary><ul id="kRules"></ul></details>
+</section>
+
+</main>
+
+<div id="sheet" hidden role="dialog">
+ <div class="wrap">
+  <div id="shW"></div>
+  <div id="shBtns"><button class="btn" id="shSay" data-i="Listen"></button><button class="btn alt" id="shSave"></button><button class="btn alt" id="shX" data-i="close"></button></div>
+  <div id="shT"></div>
+  <div id="shS"></div>
+ </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgH"><div id="dlgBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="js/supabase.js"></script>
+<script src="js/content.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script src="js/account.js"></script>
+</body>
+</html>
