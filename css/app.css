@@ -211,3 +211,5 @@ dialog .links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
 main:not(.p-story) .pager{position:sticky;bottom:var(--tab);z-index:5;background:var(--bg);margin:8px 0;padding:8px 0}
 @media (max-width:350px){#tabs button{font-size:11.5px;letter-spacing:-.2px}}
 @media (max-height:480px){.top,main:not(.p-story) .pager{position:static}#sheet{max-height:80dvh}}
+.dl{width:100%;margin-bottom:12px;border:2px solid var(--btn);background:var(--soft)}
+.steps{padding-left:26px;margin:0 0 12px}.steps li{margin-bottom:8px}.steps li::marker{font-weight:800;color:var(--acc)}

@@ -27,7 +27,7 @@ function drawDlg(){
  mode==='signup'?h(t('signup'))+form('signup',field('nick','nick','text','username','nickH')+field('password','pass','password','new-password','passH'),lnk('login','haveAcc')):
  mode==='reset'?h(t('resetH'))+form('resetB',field('nick','nick','text','username')+field('code','codeL','text','off')+field('password','passN','password','new-password','passH'),lnk('login','login')):
  mode==='code'?h(t('codeH'))+`<p style="margin:0">${t('codeP')}</p><div class="code">${esc(lastCode)}</div><div class="rowbtns"><button class="btn alt" data-m="copy">${t('copy')}</button><button class="btn" data-m="close">${t('codeOk')}</button></div>`:
- mode==='install'?h(t('install'))+`<p>${t('instIos')}</p><p>${t('instAnd')}</p><p>${t('instPc')}</p><button class="btn" data-m="close">${t('close')}</button>`:
+ mode==='install'?h(t('install'))+instSteps():
  h(esc(S.nick))+`<p>${t('accP')}: <b>${S.pts}</b></p><div class="rowbtns"><button class="btn alt" data-m="logout">${t('logout')}</button><button class="btn" data-m="close">${t('close')}</button></div><button class="lnk bad" data-m="del" style="margin-top:14px">${t('delAcc')}</button><div class="feedback no" id="accE" role="alert"></div>`}
 $('dlgBody').addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,b=f.querySelector('.btn'),d=Object.fromEntries(new FormData(f)),m=mode;
@@ -57,7 +57,14 @@ function onMe(){stats();if(['home','words','read','ex','gram'].includes(page)||p
 let instEv=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
-addEventListener('appinstalled',()=>{instEv=null});
+addEventListener('appinstalled',()=>{instEv=null;toast(t('instDone'))});
+// uputstvo za uređaj na kom je korisnik, ostali su ispod
+function instSteps(){
+ const ua=navigator.userAgent,me=/iPhone|iPad/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1?'Ios':/Android/.test(ua)?'And':'Pc';
+ const ol=k=>`<ol class="steps">${t('st'+k).map(x=>`<li>${x}</li>`).join('')}</ol>`;
+ return`<p><b>${t('inst'+me)}</b></p>${ol(me)}<div class="rowbtns">${btn('copyL','',t('copyL'),'btn alt')}<button class="btn" data-m="close">${t('close')}</button></div>
+ <details class="how"><summary>${t('instOther')}</summary>${['Ios','And','Pc'].filter(k=>k!==me).map(k=>`<p><b>${t('inst'+k)}</b></p>${ol(k)}`).join('')}</details>`}
+ACT.copyL=async(v,b)=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);b.textContent='✓ '+t('copied')}catch(e){}};
 ACT.install=async()=>{if(!instEv){openDlg('install');return}const e=instEv;instEv=null;e.prompt()};
 ACT.share=async()=>{const url=location.origin+location.pathname;
  try{if(navigator.share)await navigator.share({title:'Deutsch B1–B2',url});else{await navigator.clipboard.writeText(url);toast(t('copied'))}}catch(e){}};
