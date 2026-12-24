@@ -24,15 +24,19 @@ async function signIn(nick,password){
  if(add.length){S.saved=[...add,...S.saved];savedChanged();onMe()}
  flush()}
 // spisak reči se šalje ceo; dirty ostaje dok baza ne potvrdi
-function savedChanged(){S.dirty=true;save();pushSaved()}
-async function pushSaved(){
- if(!S.user||!S.dirty)return;const sent=S.saved.join('|');
- const {error}=await sb.rpc('set_saved',{words:S.saved});
- if(!error){if(S.saved.join('|')===sent){S.dirty=false;save()}else pushSaved()}}
+let savedRev=0,pushing=null;
+function savedChanged(){savedRev++;S.dirty=true;save();pushSaved()}
+// jedno slanje u isto vreme, inače stariji spisak može da stigne posle novijeg
+function pushSaved(){return pushing||=(async()=>{
+ while(S.user&&S.dirty){
+  const rev=savedRev,{error}=await sb.rpc('set_saved',{words:S.saved});
+  if(error)break;
+  if(rev===savedRev){S.dirty=false;save()}
+ }})().finally(()=>{pushing=null})}
 function forget(){S.user=null;S.nick='';S.pts=0;S.streak=0;S.done={};S.miss={};S.saved=[];S.dirty=false;save();onMe()}
 async function signOut(){await sb.auth.signOut({scope:'local'});forget()}
-function takeMe(m){if(!m)return;S.nick=m.nick;S.pts=m.points;S.streak=m.streak;if(!S.dirty)S.saved=m.saved;m.done.forEach(k=>S.done[k]=1);save();onMe()}
-async function refreshMe(){if(!S.user)return;await pushSaved();const {data,error}=await sb.rpc('my_stats');if(error)return;if(data)takeMe(data);else await signOut()}
+function takeMe(m,rev){if(!m)return;S.nick=m.nick;S.pts=m.points;S.streak=m.streak;if(!S.dirty&&rev===savedRev)S.saved=m.saved;m.done.forEach(k=>S.done[k]=1);save();onMe()}
+async function refreshMe(){if(!S.user)return;await pushSaved();const rev=savedRev,{data,error}=await sb.rpc('my_stats');if(error)return;if(data)takeMe(data,rev);else await signOut()}
 
 /* Red za slanje: vežbe urađene bez interneta ili pre prijave čekaju ovde. */
 const QKEY='deB1B2q',waiters={};
@@ -52,10 +56,10 @@ async function flush(){
  try{for(;;){
   const uid=S.user,batch=readQ().filter(x=>!x.user||x.user===uid).slice(0,50);
   if(!uid||!batch.length)break;
-  const {data,error}=await sb.rpc('submit_attempts',{batch:batch.map(({id,item,mistakes})=>({id,item,mistakes}))});
+  const rev=savedRev,{data,error}=await sb.rpc('submit_attempts',{batch:batch.map(({id,item,mistakes})=>({id,item,mistakes}))});
   if(error){batch.forEach(x=>settle(x.id,'offline'));if(/no_profile/.test(error.message))await signOut();break}
   const sent=new Set(batch.map(x=>x.id));writeQ(readQ().filter(x=>!sent.has(x.id)));
-  data.results.forEach(r=>settle(r.id,r));takeMe(data.me);
+  data.results.forEach(r=>settle(r.id,r));takeMe(data.me,rev);
   if(data.bonus)toast(`${t('bonus')} +${data.bonus}`);
  }}finally{busy=false;if(again){again=false;flush()}}}
 addEventListener('online',()=>{pushSaved();flush()});
