@@ -71,5 +71,5 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 
 /* ---------- START ---------- */
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.user)setTimeout(forget)});
-newTask();setLang(S.lang);setTab(S.tab);stats();
+renderOrder();newTask();setLang(S.lang);setTab(S.tab);stats();
 refreshMe().then(flush);
