@@ -53,13 +53,14 @@ addEventListener('popstate',e=>{
  render();scrollTo(0,scrolls[depth()]||0)});
 history.scrollRestoration='manual';
 function render(){
- [page,arg]=parse();const P=PAGES[page];
+ [page,arg]=parse();if(!S.user&&!noName)page='hello';
+ document.body.classList.toggle('gate',page==='hello');const P=PAGES[page];
  speechSynthesis?.cancel?.();closeSheet();
  document.documentElement.lang=S.lang;
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
- $('back').hidden=page==='home';$('back').setAttribute('aria-label',t('back'));
- $('title').textContent=page==='home'?'Deutsch B1–B2':P.title(arg);
- document.title=page==='home'?'Deutsch B1–B2':P.title(arg)+' · Deutsch B1–B2';
+ $('back').hidden=page==='home'||page==='hello';$('back').setAttribute('aria-label',t('back'));
+ $('title').textContent=['home','hello'].includes(page)?'Deutsch B1–B2':P.title(arg);
+ document.title=['home','hello'].includes(page)?'Deutsch B1–B2':P.title(arg)+' · Deutsch B1–B2';
  document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.go===P.tab;b.toggleAttribute('data-on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
  $('main').className='wrap p-'+page;
  $('main').innerHTML=P.html(arg);P.after?.(arg);
@@ -67,7 +68,7 @@ function render(){
  stats()}
 function stats(){
  $('sPts').textContent=S.pts;$('ptsBtn').setAttribute('aria-label',`${S.pts} ${t('pts')}, ${t('tRank')}`);
- $('accBtn').innerHTML=ic('user')+`<span>${esc(S.user?S.nick:t('login'))}</span>`;$('accBtn').setAttribute('aria-label',S.user?S.nick:t('login'))}
+ $('accBtn').innerHTML=ic('user')+`<span>${esc(S.user?S.nick:t('hiL'))}</span>`;$('accBtn').setAttribute('aria-label',S.user?S.nick:t('login'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);return}
  const a=e.target.closest('[data-do]');if(a&&!a.disabled)ACT[a.dataset.do](a.dataset.v,a)});
 $('back').onclick=goBack;
@@ -77,6 +78,7 @@ const btn=(act,v,html,cls='btn',more='')=>`<button class="${cls}" data-do="${act
 const pager=(act,i,n,strong)=>`<div class="pager">${btn(act,-1,ic('left')+`<span>${t('prev')}</span>`,'btn alt',i<=0?'disabled':'')}<b>${i+1} / ${n}</b>${btn(act,1,`<span>${t('nextB')}</span>`+ic('right'),strong?'btn acc':'btn alt',i>=n-1?'disabled':'')}</div>`;
 
 /* ---------- POČETNA I VEŽBE ---------- */
+const langBar=()=>`<div class="bar" role="group" aria-label="${t('lang')}">${[['sr','Srpski'],['en','English'],['hi','हिन्दी']].map(([k,n])=>btn('lang',k,n,'chipbtn',`aria-pressed="${S.lang===k}"`)).join('')}</div>`;
 const tile=(path,icon,title,text,n,of)=>`<button class="tile" data-go="${path}"><span class="tic">${ic(icon)}</span><span class="tt"><b>${title}</b><small>${text}</small>${of?`${bar(n,of)}<small>${n} / ${of} ${t('solved')}</small>`:''}</span></button>`;
 const oIds=()=>ORDER.map((_,i)=>'o:'+i),gIds=()=>GR.flatMap((_,i)=>topicIds(i));
 const exTiles=()=>tile('/order','order',t('tOrder'),t('dOrder'),doneOf(oIds()),ORDER.length)+tile('/tense','tense',t('tTense'),t('dTense'))+tile('/gram','gram',t('tGram'),t('dGram'),doneOf(gIds()),gIds().length)+tile('/art','art','der, die, das',t('dArt'));
@@ -85,10 +87,11 @@ PAGES.home={tab:'/',title:()=>'',html:()=>{
  return`<h1>${t('hello')}</h1>
  <div class="stats"><button data-go="/rank"><b>${S.pts}</b><span>${t('pts')}</span></button><button data-go="/rank"><b>${S.streak}</b><span>${t('streak')}</span></button><button data-go="/words"><b>${S.saved.length}</b><span>${t('savedN')}</span></button></div>
  ${standalone()?'':btn('install','',`<span class="tic">${ic('down')}</span><span class="tt"><b>${t('install')}</b><small>${t('instSub')}</small></span>`,'tile dl')}
+ ${S.user&&S.secured===false&&S.pts?`<div class="card sec"><b>${t('secT')}</b><p>${t('secP')}</p>${btn('dlg','secure',t('secB'),'btn alt')}</div>`:''}
  ${S.last?`<button class="btn acc wide" data-go="${esc(S.last)}">${t('cont')}${ic('right')}</button>`:''}
- <div class="tiles">${tile('/read','read',t('tRead'),t('dRead'),sr,STORIES.length)}${exTiles()}${tile('/words','words',t('savedW'),t('dWords'))}${tile('/rank','rank',t('tRank'),t('dRank'))}</div>
+ <div class="tiles">${S.admin?tile('/admin','user',t('aT'),t('aD')):''}${tile('/read','read',t('tRead'),t('dRead'),sr,STORIES.length)}${exTiles()}${tile('/words','words',t('savedW'),t('dWords'))}${tile('/rank','rank',t('tRank'),t('dRank'))}</div>
  <h2>${t('settings')}</h2>
- <div class="bar" role="group" aria-label="${t('lang')}">${[['sr','Srpski'],['en','English'],['hi','हिन्दी']].map(([k,n])=>btn('lang',k,n,'chipbtn',`aria-pressed="${S.lang===k}"`)).join('')}</div>
+ ${langBar()}
  <div class="bar">${btn('share','',t('share'),'btn alt')}</div>`}};
 ACT.lang=l=>{S.lang=l;save();render()};
 PAGES.ex={tab:'/ex',up:'/',title:()=>t('nEx'),html:()=>`<div class="tiles">${exTiles()}</div>`};

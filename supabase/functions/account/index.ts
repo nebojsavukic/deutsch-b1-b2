@@ -1,4 +1,4 @@
-// Registracija nadimkom i lozinkom, nova lozinka preko rezervnog koda i brisanje naloga.
+// Ulazak imenom, dodavanje lozinke, registracija imenom i lozinkom, nova lozinka preko rezervnog koda i brisanje naloga.
 // Bez e-mail adresa: Supabase Auth dobija tehničku adresu izvedenu iz nadimka.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -45,26 +45,47 @@ Deno.serve(async (req) => {
       return reply({ ok: true });
     }
 
-    if (typeof b.nick !== "string" || typeof b.password !== "string") return fail("bad_request");
-    const nick = clean(b.nick), key = keyOf(b.nick);
-    if (nick.length < 3 || nick.length > 20 || !/^[\p{L}\p{M}\p{N} ._-]+$/u.test(nick)) return fail("bad_nick");
-    if (b.password.length < 8 || new TextEncoder().encode(b.password).length > 72) return fail("bad_password");
+    const goodPass = (p: unknown): p is string => typeof p === "string" && p.length >= 8 && new TextEncoder().encode(p).length <= 72;
 
-    if (b.action === "signup") {
+    // nalog napravljen samo imenom dobija lozinku i rezervni kod
+    if (b.action === "secure") {
+      const { data } = await db.auth.getUser((req.headers.get("authorization") ?? "").replace(/^Bearer /i, ""));
+      if (!data.user) return fail("auth", 401);
+      if (!goodPass(b.password)) return fail("bad_password");
+      const { data: p, error } = await db.from("profiles").select("has_password").eq("id", data.user.id).single();
+      if (error) throw error;
+      if (p.has_password) return fail("bad_request");
+      const { error: e2 } = await db.auth.admin.updateUserById(data.user.id, { password: b.password });
+      if (e2) { if (e2.code === "weak_password") return fail("bad_password"); throw e2; }
+      const code = newCode();
+      const { error: e3 } = await db.rpc("svc_set_recovery", { uid: data.user.id, ch: await codeHash(code) });
+      if (e3) throw e3;
+      return reply({ code });
+    }
+
+    if (typeof b.nick !== "string") return fail("bad_request");
+    const nick = clean(b.nick), key = keyOf(b.nick);
+    if (nick.length < 2 || nick.length > 20 || !/^[\p{L}\p{M}\p{N} ._-]+$/u.test(nick)) return fail("bad_nick");
+    const join = b.action === "join";
+    // kod ulaska imenom lozinku pravi server; aplikacija se njom odmah prijavi i ne čuva je
+    const password = join ? btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))) : b.password;
+    if (!goodPass(password)) return fail("bad_password");
+
+    if (join || b.action === "signup") {
       // cela učionica često deli jednu mrežu, pa je granica široka
-      if (!(await allowed("signup:" + ip, 40, "1 hour"))) return fail("too_many", 429);
+      if (!(await allowed("signup:" + ip, 60, "1 hour"))) return fail("too_many", 429);
       const { data, error } = await db.auth.admin.createUser({
-        email: await mail(key), password: b.password, email_confirm: true,
+        email: await mail(key), password, email_confirm: true,
       });
       if (error) {
         if (error.code === "email_exists") return fail("nick_taken", 409);
         if (error.code === "weak_password") return fail("bad_password");
         throw error;
       }
-      const code = newCode();
-      const { error: e2 } = await db.rpc("svc_create_profile", { uid: data.user.id, n: nick, nk: key, ch: await codeHash(code) });
+      const code = join ? null : newCode();
+      const { error: e2 } = await db.rpc("svc_create_profile", { uid: data.user.id, n: nick, nk: key, ch: code && await codeHash(code) });
       if (e2) { await db.auth.admin.deleteUser(data.user.id); throw e2; }
-      return reply({ code });
+      return reply(join ? { key: password } : { code });
     }
 
     if (b.action === "reset") {
@@ -72,7 +93,7 @@ Deno.serve(async (req) => {
       const { data: uid, error } = await db.rpc("svc_check_recovery", { nk: key, ch: await codeHash(String(b.code ?? "")) });
       if (error) throw error;
       if (!uid) return fail("bad_code");
-      const { error: e2 } = await db.auth.admin.updateUserById(uid, { password: b.password });
+      const { error: e2 } = await db.auth.admin.updateUserById(uid, { password });
       if (e2) { if (e2.code === "weak_password") return fail("bad_password"); throw e2; }
       const code = newCode();
       const { error: e3 } = await db.rpc("svc_set_recovery", { uid, ch: await codeHash(code) });
