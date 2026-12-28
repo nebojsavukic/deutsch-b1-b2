@@ -19,6 +19,12 @@ const sha = async (s: string) =>
     .map((b) => b.toString(16).padStart(2, "0")).join("");
 const clean = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ");
 const keyOf = (s: string) => clean(s).toLowerCase();
+// oblik imena bez kvačica, razmaka i sličnih slova iz drugih pisama: "Nеbojša", "Neb0jsa" i "nebojsa" su isto
+const LOOK: Record<string, string> = { "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "т": "t", "у": "y", "х": "x", "ѕ": "s", "і": "i", "ј": "j", "ԁ": "d", "α": "a", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "χ": "x", "ı": "i", "ł": "l", "đ": "d", "ø": "o", "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "l": "i" };
+const look = (s: string) => {
+  const x = [...keyOf(s).normalize("NFD").replace(/[\u0300-\u036f ._-]/g, "")].map((c) => LOOK[c] ?? c).join("");
+  return x || keyOf(s);
+};
 const mail = async (key: string) => `u${(await sha(key)).slice(0, 40)}@players.invalid`;
 const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 znaka, bez onih koji se mešaju
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => ABC[b % 32]).join("").replace(/(.{4})(?=.)/g, "$1-");
@@ -74,6 +80,11 @@ Deno.serve(async (req) => {
     if (join || b.action === "signup") {
       // cela učionica često deli jednu mrežu, pa je granica široka
       if (!(await allowed("signup:" + ip, 60, "1 hour"))) return fail("too_many", 429);
+      const mine = look(nick);
+      if (/^(admin|administrator|moderator)\d*$/.test(keyOf(nick).replace(/[ ._-]/g, "")) || ["admin", "administrator", "moderator"].map(look).includes(mine)) return fail("nick_taken", 409);
+      const { data: names, error: e0 } = await db.from("profiles").select("nick").order("created_at").limit(1000);
+      if (e0) throw e0;
+      if (names.some((p) => look(p.nick) === mine)) return fail("nick_taken", 409);
       const { data, error } = await db.auth.admin.createUser({
         email: await mail(key), password, email_confirm: true,
       });
