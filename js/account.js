@@ -35,10 +35,10 @@ ACT.aSort=k=>{aSort=k;drawAdmin()};
 /* ---------- NALOG ---------- */
 let mode='',lastCode='',noName=false,hiName=''; // noName: rad bez imena dok nema interneta
 // prvi korak: ime, pa odmah učenje
-PAGES.hello={ok:()=>false,title:()=>'',html:()=>`<form id="hiF" class="card"><h1>${t('hiH')}</h1><p>${t('hiP')}</p>
+PAGES.hello={ok:()=>false,title:()=>'',html:()=>`${langBar()}<form id="hiF" class="card"><h1>${t('hiH')}</h1><p>${t('hiP')}</p>
  <label class="f" for="hiN">${t('hiL')}</label><input id="hiN" name="nick" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" minlength="2" maxlength="20" required value="${esc(hiName)}">
  <div class="feedback no" id="hiE" role="alert"></div><button class="btn acc wide">${t('hiB')}${ic('right')}</button><button type="button" class="btn alt wide" id="hiS" hidden>${t('hiSkip')}</button>
- <p class="mut">${t('hiNote')}</p>${btn('dlg','login',t('haveAcc'),'lnk','type="button"')}</form>${langBar()}`,after:()=>{
+ <p class="mut">${t('hiNote')}</p>${btn('dlg','login',t('haveAcc'),'lnk','type="button"')}</form>`,after:()=>{
  $('hiN').oninput=e=>{hiName=e.target.value};
  $('hiS').onclick=()=>{noName=true;render()};
  $('hiF').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('hiE').textContent='';

@@ -232,3 +232,4 @@ main:not(.p-story) .pager{position:sticky;bottom:var(--tab);z-index:5;background
 .usr dl div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:8px 0}.usr dt{color:var(--mut)}.usr dd{margin:0;font-weight:700;text-align:right}
 .b14{display:flex;align-items:flex-end;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px;min-height:80px}
 .b14 span{flex:1;text-align:center;line-height:1.1}.b14 small{font-size:11px}.b14 i{display:block;background:var(--btn);border-radius:4px 4px 0 0}
+@media (max-width:560px){.langs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.langs .chipbtn{justify-content:center;padding-inline:6px}}
