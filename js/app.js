@@ -85,10 +85,11 @@ const exTiles=()=>tile('/order','order',t('tOrder'),t('dOrder'),doneOf(oIds()),O
 PAGES.home={tab:'/',title:()=>'',html:()=>{
  const sr=STORIES.map((_,i)=>i).filter(i=>doneOf(storyIds(i))===QZ[i].length).length;
  return`${langBar()}<h1>${t('hello')}</h1>
+ ${goCard()}
  <div class="stats"><button data-go="/rank"><b>${S.pts}</b><span>${t('pts')}</span></button><button data-go="/rank"><b>${S.streak}</b><span>${t('streak')}</span></button><button data-go="/words"><b>${S.saved.length}</b><span>${t('savedN')}</span></button></div>
  ${standalone()?'':btn('install','',`<span class="tic">${ic('down')}</span><span class="tt"><b>${t('install')}</b><small>${t('instSub')}</small></span>`,'tile dl')}
  ${S.user&&S.secured===false&&S.pts?`<div class="card sec"><b>${t('secT')}</b><p>${t('secP')}</p>${btn('dlg','secure',t('secB'),'btn alt')}</div>`:''}
- ${S.last?`<button class="btn acc wide" data-go="${esc(S.last)}">${t('cont')}${ic('right')}</button>`:''}
+ ${S.last?`<button class="btn alt wide" data-go="${esc(S.last)}">${t('cont')}${ic('right')}</button>`:''}
  <div class="tiles">${S.admin?tile('/admin','user',t('aT'),t('aD')):''}${tile('/read','read',t('tRead'),t('dRead'),sr,STORIES.length)}${exTiles()}${tile('/words','words',t('savedW'),t('dWords'))}${tile('/rank','rank',t('tRank'),t('dRank'))}</div>
  <div class="bar" style="margin-top:16px">${btn('share','',t('share'),'btn alt')}</div>`}};
 ACT.lang=l=>{S.lang=l;save();render()};
