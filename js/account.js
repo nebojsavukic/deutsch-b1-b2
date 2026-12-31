@@ -14,23 +14,14 @@ async function loadRank(){
 ACT.per=k=>{kPer=k;render()};ACT.reload=()=>render();ACT.dlg=m=>openDlg(m);
 
 /* ---------- PREGLED ZA ADMINA: podatke daje baza, i to samo nalogu koji je u njoj upisan kao admin ---------- */
-let aSort='seen',aRows=null;
 PAGES.admin={tab:'/',up:'/',ok:()=>S.admin,title:()=>t('aT'),html:()=>`<div id="aBody"><p class="mut">${t('loading')}</p></div>`,after:async()=>{
- const {data,error}=await sb.rpc('admin_usage');if(page!=='admin')return;
+ const {data:d,error}=await sb.rpc('admin_totals');if(page!=='admin')return;
  if(error){$('aBody').innerHTML=`<p>${esc(t('kErr'))}</p>${btn('reload','',t('retry'))}`;return}
- aRows=data;drawAdmin()}};
-const dur=m=>m<60?`${m} ${t('minS')}`:`${m/60|0} ${t('hS')} ${m%60} ${t('minS')}`;
-const day=x=>{const d=new Date(x),n=Math.round((new Date().setHours(0,0,0,0)-new Date(x).setHours(0,0,0,0))/864e5);return n<1?t('now')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):n<2?t('yday'):d.toLocaleDateString('de-DE')};
-function drawAdmin(){
- const sum=f=>aRows.reduce((a,r)=>a+f(r),0),kn={story:'tRead',order:'tOrder',tense:'tTense',gram:'tGram'};
- const key={seen:r=>Date.parse(r.seen),min:r=>r.min_week*1e6+r.min,ex:r=>r.ex_week*1e6+r.ex}[aSort];
- $('aBody').innerHTML=`<div class="stats four">${[[aRows.length,'aAll'],[sum(r=>+r.today),'aToday'],[sum(r=>r.min_week),'aMinW'],[sum(r=>r.ex_week),'aExW']].map(([n,k])=>`<div><b>${n}</b><span>${t(k)}</span></div>`).join('')}</div>
- <div class="bar scroll">${[['seen','aSeen'],['min','aMin'],['ex','aEx']].map(([k,l])=>btn('aSort',k,t(l),'chipbtn',`aria-pressed="${aSort===k}"`)).join('')}</div>
- ${aRows.slice().sort((a,b)=>key(b)-key(a)).map(r=>{const mx=Math.max(1,...r.last14);return`<details class="usr"><summary><span><b>${esc(r.nick)}</b><small>${t('aSeen')}: ${day(r.seen)}</small></span><span class="un"><b>${dur(r.min_week)}</b><small>${r.ex_week} ${t('exS')}</small></span></summary>
- <dl>${[[t('aTot'),dur(r.min)],[t('aEx'),r.ex],[t('kPts'),r.points],[t('kAcc'),r.first+'%'],[t('aDays'),r.days],[t('streak'),r.streak],[t('aJoined'),new Date(r.joined).toLocaleDateString('de-DE')],...Object.entries(r.kinds).map(([k,n])=>[kn[k]?t(kn[k]):'der, die, das',n])].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
- <p class="mut">${t('a14')}</p><div class="b14">${r.last14.map(m=>`<span><small>${m||''}</small><i style="height:${m/mx*56}px"></i></span>`).join('')}</div></details>`}).join('')}
- <p class="mut">${t('aNote')}</p>`}
-ACT.aSort=k=>{aSort=k;drawAdmin()};
+ $('aBody').innerHTML=`<div class="stats four">${[[d.today,'aToday'],[d.d7,'a7'],[d.d30,'a30'],[d.people,'aAll']].map(([n,k])=>`<div><b>${n}</b><span>${t(k)}</span></div>`).join('')}</div>
+ <p>${t('aNew')}: <b>${d.new7}</b></p>${bars('aDay',d.days)}${bars('aWeek',d.weeks)}<p class="mut">${t('aNote')}</p>`}};
+// kod dnevnih stupaca staje samo dan, kod nedeljnih i mesec
+const dm=x=>{const [,m,d]=x.split('-');return[+d,+m]};
+const bars=(k,a)=>{const mx=Math.max(1,...a.map(x=>x.n));return`<div class="card"><h2>${t(k)}</h2><div class="cols">${a.map(x=>`<span><b>${x.n||''}</b><i style="height:${x.n/mx*80}px"></i><small>${dm(x.d).slice(0,a.length>8?1:2).join('.')}.</small></span>`).join('')}</div></div>`};
 
 /* ---------- NALOG ---------- */
 let mode='',lastCode='',noName=false,hiName=''; // noName: rad bez imena dok nema interneta
@@ -42,7 +33,7 @@ PAGES.hello={ok:()=>false,title:()=>'',html:()=>`${langBar()}<form id="hiF" clas
  $('hiN').oninput=e=>{hiName=e.target.value};
  $('hiS').onclick=()=>{noName=true;render()};
  $('hiF').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('hiE').textContent='';
-  try{await join($('hiN').value.trim().replace(/\s+/g,' '));hiName='';ping(false);render();scrollTo(0,0)}
+  try{await join($('hiN').value.trim().replace(/\s+/g,' '));hiName='';ping();render();scrollTo(0,0)}
   catch(x){if($('hiE')){$('hiE').textContent=t(UI['e_'+x.message]?'e_'+x.message:'e_net');$('hiS').hidden=x.message!=='net';b.disabled=false}}}}};
 ACT.name=()=>{noName=false;render();scrollTo(0,0)};
 function toast(x,act,fn){const e=$('toast');e.textContent=x;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,act?6000:3000)}
@@ -66,7 +57,7 @@ $('dlgBody').addEventListener('submit',async e=>{
   if(m!=='login')lastCode=(await account({action:m,...d})).code;
   // nalog postoji i ako prijava odmah posle toga ne uspe, pa se kod prikazuje u svakom slučaju
   try{await signIn(d.nick,d.password)}catch(x){if(m==='login')throw x}
-  ping(false);render();
+  ping();render();
   if(m==='login')closeDlg();else openDlg('code');
  }catch(x){if(!UI['e_'+x.message])console.error(x);$('accE').textContent=t(UI['e_'+x.message]?'e_'+x.message:'e_net')}
  b.disabled=false});
@@ -106,4 +97,4 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.user)setTimeout(forget)})
 // jedan korak ispod prve strane, da „nazad“ na telefonu ne izbaci iz aplikacije
 if(history.state?.n===undefined){const h=location.hash||'#/';history.replaceState({guard:1},'','#/');history.pushState({n:0},'',h)}
 render();
-refreshMe().then(flush).then(()=>ping(false));
+refreshMe().then(flush).then(()=>ping());
