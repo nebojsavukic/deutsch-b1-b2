@@ -240,3 +240,4 @@ main:not(.p-story) .pager{position:sticky;bottom:var(--tab);z-index:5;background
 .rend{text-align:center}.rend .saved{text-align:left;margin-bottom:18px}.rstar{font-size:60px;line-height:1;color:#f2b632;margin:0;animation:pop .4s}.stats.two{grid-template-columns:1fr 1fr}
 @media (max-height:480px){.rnext{position:static}}
 @media (prefers-reduced-motion:reduce){.pairs .shake,.rstar{animation:none}}
+.icb.rsm{display:inline-grid;vertical-align:middle;color:var(--blue)}.ontop{border-color:var(--btn);box-shadow:0 0 0 1px var(--btn)}
