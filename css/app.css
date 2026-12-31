@@ -224,3 +224,19 @@ main:not(.p-story) .pager{position:sticky;bottom:var(--tab);z-index:5;background
 .cols{display:flex;align-items:flex-end;gap:4px;min-height:120px}.cols span{flex:1;min-width:0;text-align:center;line-height:1.2}
 .p-admin .card{margin-bottom:16px}.cols b{font-size:14px}.cols i{display:block;background:var(--btn);border-radius:4px 4px 0 0;border-bottom:2px solid var(--line)}.cols small{font-size:11px;color:var(--mut);display:block;white-space:nowrap}
 @media (max-width:560px){.langs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.langs .chipbtn{justify-content:center;padding-inline:6px}}
+/* kratki krugovi */
+.gocard{margin-bottom:16px}.gol{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.gocard .btn.wide{margin:0;justify-content:space-between;min-height:64px}.gocard .btn.acc{font-size:22px}.gocard .mut{margin:6px 0 14px}
+.gocard .btn small{display:block;font-weight:400}.gocard .btn .tt{text-align:left}
+.mt{margin-top:22px!important}.pickl small{font-weight:400}
+.p-round #rBox,.p-light #rBox{max-width:640px;margin-inline:auto}
+#rBox>.prog{margin-bottom:14px}.rk1{margin:0 0 10px;font-weight:600}
+.k-kArt,.k-kListen{text-align:center}.rq{font-size:clamp(20px,5.5vw,25px)}.rq em{color:var(--ok);font-style:normal}
+.rlines{font:500 19px/1.55 Literata,serif;background:var(--soft);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.opts.col{flex-direction:column;margin-top:14px}.opts.col .opt{width:100%}.rsay{margin:14px 0}.rsay .btn{min-height:64px;padding-inline:28px;font-size:19px}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pairs>div{display:grid;gap:10px;grid-auto-rows:1fr}.pairs .opt{width:100%;min-height:60px;padding:8px 10px;font-size:17px;overflow-wrap:anywhere;hyphens:auto}
+.pairs .sel{border-color:var(--btn);box-shadow:0 0 0 2px var(--btn)}.pairs .right{background:var(--card);border-color:var(--okb);color:var(--ok)}.pairs .right span{color:inherit}.pairs .shake{animation:shake .35s;border-color:var(--bad)}
+.rnext{position:sticky;bottom:var(--tab);z-index:5;background:var(--bg);padding:10px 0}.rnext .btn{margin:0}
+.rend{text-align:center}.rend .saved{text-align:left;margin-bottom:18px}.rstar{font-size:60px;line-height:1;color:#f2b632;margin:0;animation:pop .4s}.stats.two{grid-template-columns:1fr 1fr}
+@media (max-height:480px){.rnext{position:static}}
+@media (prefers-reduced-motion:reduce){.pairs .shake,.rstar{animation:none}}

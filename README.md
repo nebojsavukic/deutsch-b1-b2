@@ -13,6 +13,10 @@ Adresa: https://nebojsavukic.github.io/deutsch-b1-b2/
 - Admin vidi samo ukupan broj korisnika po danu i nedelji (`admin_totals`). O pojedincu se beleži samo dan kada je otvorio aplikaciju.
 - `0005_admin_totals.sql` se izvršava pre objavljivanja stranice, a `0006_no_personal_tracking.sql` posle.
 
+## Kratki krugovi
+
+`js/round.js` sastavlja krug od 8 zadataka iz postojećeg sadržaja, za izabrani nivo i zanimanje (`LVLS`, `JOBS`; bez oznake 1 stoji „uskoro“). Izbor se čuva na uređaju. Zadaci za negu prepoznaju se po temi „Nega“ i po stručnim rečima (`CARE`).
+
 ## Dodavanje sadržaja
 
 1. Novu priču dodaj na kraj u `js/content2.js` (sliku kao `img/sN.webp`), a nove rečenice, teme, glagole i gramatička objašnjenja (`NOTES`) u `js/content3.js`. Redni broj je oznaka vežbe u bazi, zato ništa ne umeći u sredinu. Pre svakog objavljivanja pokreni `node tools/release.js`.
