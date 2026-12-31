@@ -10,6 +10,8 @@ Adresa: https://nebojsavukic.github.io/deutsch-b1-b2/
 - Baza i nalozi su na Supabase-u: `supabase/migrations` i funkcija `supabase/functions/account`.
 - Bodove računa samo baza (`submit_attempts`). Aplikacija šalje oznaku vežbe i broj grešaka.
 - Ključ u `js/api.js` je javan. Tajnih ključeva u repozitorijumu nema.
+- Admin vidi samo ukupan broj korisnika po danu i nedelji (`admin_totals`). O pojedincu se beleži samo dan kada je otvorio aplikaciju.
+- `0005_admin_totals.sql` se izvršava pre objavljivanja stranice, a `0006_no_personal_tracking.sql` posle.
 
 ## Dodavanje sadržaja
 

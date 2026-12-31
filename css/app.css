@@ -221,15 +221,6 @@ main:not(.p-story) .pager{position:sticky;bottom:var(--tab);z-index:5;background
 .rk .gap td{text-align:center!important;padding:2px;color:var(--mut)}
 .stats div{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 6px;text-align:center}
 .stats.four{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-.usr{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;padding:0 16px}
-.usr summary{display:flex;align-items:center;gap:12px;min-height:68px;padding:8px 0;cursor:pointer;list-style:none}
-.usr summary::-webkit-details-marker{display:none}
-.usr summary::after{content:"";width:10px;height:10px;border:solid var(--mut);border-width:0 3px 3px 0;transform:rotate(45deg);flex:none;margin:-6px 4px 0}
-.usr[open] summary::after{transform:rotate(225deg);margin-top:6px}
-.usr summary>span:first-child{flex:1;overflow-wrap:anywhere}.usr summary b{display:block;font-size:18px;line-height:1.25}.usr small{color:var(--mut);font-size:14px;display:block}
-.un{text-align:right;flex:none}
-.usr dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 24px;margin:0 0 14px}
-.usr dl div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:8px 0}.usr dt{color:var(--mut)}.usr dd{margin:0;font-weight:700;text-align:right}
-.b14{display:flex;align-items:flex-end;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px;min-height:80px}
-.b14 span{flex:1;text-align:center;line-height:1.1}.b14 small{font-size:11px}.b14 i{display:block;background:var(--btn);border-radius:4px 4px 0 0}
+.cols{display:flex;align-items:flex-end;gap:4px;min-height:120px}.cols span{flex:1;min-width:0;text-align:center;line-height:1.2}
+.p-admin .card{margin-bottom:16px}.cols b{font-size:14px}.cols i{display:block;background:var(--btn);border-radius:4px 4px 0 0;border-bottom:2px solid var(--line)}.cols small{font-size:11px;color:var(--mut);display:block;white-space:nowrap}
 @media (max-width:560px){.langs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.langs .chipbtn{justify-content:center;padding-inline:6px}}

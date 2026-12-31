@@ -37,12 +37,9 @@ function pushSaved(){return pushing||=(async()=>{
 async function join(nick){
  if(S.pend?.nick!==nick){S.pend={nick,key:(await account({action:'join',nick})).key};save()}
  await signIn(nick,S.pend.key);delete S.pend;save()}
-// vreme u aplikaciji: jednom u minutu, samo dok je na ekranu i neko je koristi
-let touched=Date.now();
-for(const e of['pointerdown','keydown','scroll'])addEventListener(e,()=>{touched=Date.now()},{passive:true,capture:true});
-const ping=active=>{if(S.user&&document.visibilityState==='visible')sb.rpc('ping',{active}).then(()=>{})};
-setInterval(()=>{if(Date.now()-touched<180000)ping(true)},60000);
-addEventListener('visibilitychange',()=>ping(false));
+// beleži se samo dan kada je aplikacija otvorena, zbog ukupnog broja korisnika
+const ping=()=>{if(S.user&&document.visibilityState==='visible')sb.rpc('ping',{active:false}).then(()=>{})};
+addEventListener('visibilitychange',ping);
 function forget(){S.user=null;S.admin=false;delete S.secured;S.nick='';S.pts=0;S.streak=0;S.done={};S.miss={};S.saved=[];S.dirty=false;save();render()}
 async function signOut(){await sb.auth.signOut({scope:'local'});forget()}
 function takeMe(m,rev){if(!m)return;S.nick=m.nick;S.admin=!!m.admin;S.secured=m.secured;S.pts=m.points;S.streak=m.streak;if(!S.dirty&&rev===savedRev)S.saved=m.saved;m.done.forEach(k=>S.done[k]=1);save();onMe()}
