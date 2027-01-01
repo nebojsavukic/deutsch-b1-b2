@@ -13,7 +13,7 @@ tryA:['Nije to. Probaj ponovo.','Not that one. Try again.','यह नहीं 
 endH:['Krug je gotov!','Round complete!','राउंड पूरा!'],endOk:['iz prve tačno','right the first time','पहली बार में सही'],endPts:['bodova u krugu','points this round','इस राउंड में अंक'],endW:['Ovo vredi ponoviti:','Worth another look:','इन्हें दोहराना अच्छा रहेगा:'],more:['Još jedan krug','Another round','एक और राउंड'],enough:['Dosta za sada','Enough for now','अभी के लिए बस']});
 
 // ready: ima sadržaja; ostali nivoi i zanimanja se prikazuju kao „uskoro“
-const LVLS=[['A1',1],['A2',1],['B1',1],['B2',1],['C1']],JOBS=[['all',1],['care',1],['horeca'],['bau']];
+const LVLS=[['A1',1],['A2',1],['B1',1],['B2',1],['C1',1]],JOBS=[['all',1],['care',1],['horeca'],['bau']];
 const lvl=()=>LVLS.some(x=>x[1]&&x[0]===S.lvl)?S.lvl:'B1',job=()=>JOBS.some(x=>x[1]&&x[0]===S.job)?S.job:'all';
 const CARE=/Patient|Arzt|Ärzt|Pfleg|Station|Medik|Krank|Schmerz|Wunde|Verband|Blut|Operation|operiert/;
 const B2RULE=['nachdem','k1','je','modv'].map(k=>RL[k]),B2TENSE=['plusq','fut2','k2v'];
@@ -58,7 +58,7 @@ const dueWords=()=>{const d=dayNo();return allWords().filter(x=>S.rep?.[deOf(x)]
 const withDue=(w,due=dueWords().slice(0,3))=>[...due,...w.filter(x=>!due.some(y=>deOf(y)===deOf(x)))];
 
 /* Krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme. Novi nivo samo dodaj u COURSE. */
-const COURSE={A1,A2,B1,B2},tops=()=>COURSE[lvl()];
+const COURSE={A1,A2,B1,B2,C1},tops=()=>COURSE[lvl()];
 const tid=(i,k,j)=>`${lvl().toLowerCase()}:${i}:${k}:${j}`;
 // at: mesto na spisku, jer redni broj teme ne sme da se menja
 const baseTops=()=>tops().map((x,i)=>i).filter(i=>tops()[i].job==='all').sort((a,b)=>(tops()[a].at??a)-(tops()[b].at??b)),topIds=i=>[...tops()[i].o.map((_,j)=>tid(i,'o',j)),...tops()[i].g.map((_,j)=>tid(i,'g',j))];
