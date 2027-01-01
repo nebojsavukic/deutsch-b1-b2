@@ -57,8 +57,8 @@ const dueWords=()=>{const d=dayNo();return allWords().filter(x=>S.rep?.[deOf(x)]
 // najviše tri reči za ponavljanje na početak spiska
 const withDue=(w,due=dueWords().slice(0,3))=>[...due,...w.filter(x=>!due.some(y=>deOf(y)===deOf(x)))];
 
-/* A1, A2 i B1: krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme. Novi nivo samo dodaj u COURSE. */
-const COURSE={A1,A2,B1},tops=()=>COURSE[lvl()]; // undefined za B2, on ide iz priča
+/* Krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme. Novi nivo samo dodaj u COURSE. */
+const COURSE={A1,A2,B1,B2},tops=()=>COURSE[lvl()];
 const tid=(i,k,j)=>`${lvl().toLowerCase()}:${i}:${k}:${j}`;
 // at: mesto na spisku, jer redni broj teme ne sme da se menja
 const baseTops=()=>tops().map((x,i)=>i).filter(i=>tops()[i].job==='all').sort((a,b)=>(tops()[a].at??a)-(tops()[b].at??b)),topIds=i=>[...tops()[i].o.map((_,j)=>tid(i,'o',j)),...tops()[i].g.map((_,j)=>tid(i,'g',j))];
@@ -78,31 +78,23 @@ function topRound(mode){
  if(mode==='light'){w=withDue(w.reverse());c=own===T?w.slice(8):c.reverse(); // poznate prvo
   const [d]=topTalk(own,1);return[pairsTask(w),listenTask(w[4],w),artTask(noun(c)),listenTask(c[1],c),pairsTask(c.slice(4)),d]}
  const [g1,g2]=own===T?topGram(T,2):[...topGram(T,1),...topGram(own,1)];
- // B1 ima i priče, red reči i vremena iz starijih vežbi: deo zadataka u krugu dolazi odatle
- const old=(f,g)=>lvl()==='B1'&&Math.random()<.4?f():g();
- return[pairsTask(w),listenTask(w[0],w),g1,old(readTask,()=>topTalk(T,1)[0]),artTask(noun(c)),old(orderTask,()=>topOrder(Math.random()<.35?own:T)),pairsTask(c.filter(x=>!w.slice(0,4).includes(x))),old(tenseTask,()=>g2)]}
+ // B1 i B2 imaju i priče, red reči i vremena iz starijih vežbi: deo zadataka u krugu dolazi odatle
+ const old=(f,g)=>['B1','B2'].includes(lvl())&&Math.random()<.4?f():g();
+ return[pairsTask(w),listenTask(w[0],w),g1,old(readTask,()=>topTalk(T,1)[0]),artTask(noun(c)),old(orderTask,()=>topOrder(Math.random()<.35?own:T)),pairsTask(c.filter(x=>!w.slice(0,4).includes(x))),old(()=>Math.random()<.5?tenseTask():gramTasks(1)[0],()=>g2)]}
 let R=null; // {key, q:[zadaci], i, first, scored, pts, redo:[], end}
 let noSound=false;
 function newRound(mode){
- if(tops()){const q=topRound(mode).filter(x=>!noSound||!x.listen);return{key:modeKey(mode),mode,top:top1(),was:topOk(top1()),topJ:topJ(),wasJ:topOk(topJ()),q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
- const all=wordList().filter(x=>okLvl(x.lvl)||care()&&x.care);let q;
- if(mode==='light'){ // poznate reči prvo
-  const kn=x=>S.known?.[x.n[1]]||S.saved.includes(x.k)?0:1,w=shuffle(all).sort((a,b)=>kn(a)-kn(b)||(care()?b.care-a.care:0)).slice(0,14);w.splice(0,w.length,...withDue(w));
-  q=[pairsTask(w),listenTask(w[4],all),artTask(w[5]),listenTask(w[6],all),pairsTask(shuffle(w.slice(7))),artTask(w[8])]}
- else{const w=withDue(take(all,8,4,x=>'w:'+x.n[1])),[a]=take(all,1,Math.random()<.5?1:0,x=>'a:'+x.n[1]),[g1,g2]=gramTasks(2);
-  q=[pairsTask(w),artTask(a),g1,listenTask(w[0],all),orderTask(),readTask(),tenseTask(),g2]}
- if(noSound)q=q.filter(x=>!x.listen);
- return{key:modeKey(mode),mode,q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
+ const q=topRound(mode).filter(x=>!noSound||!x.listen);return{key:modeKey(mode),mode,top:top1(),was:topOk(top1()),topJ:topJ(),wasJ:topOk(topJ()),q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
 
 /* ---------- PRIKAZ ---------- */
-const modeKey=m=>[m,lvl(),job(),S.lang,tops()?[S.top,S.topJ]:''].join(),open=m=>R&&!R.end&&R.key===modeKey(m)&&(R.i>0||R.q[0].miss||R.q[0].ok?.length);
-const goCard=()=>`<section class="card gocard"><div class="gol"><span><b>${lvl()}</b> · ${tops()?esc(L3(tops()[top1()].t))+(care()?' · ':''):''}${tops()&&!care()?'':t('j_'+job())}</span><button class="lnk" data-go="/course">${t('change')}</button></div>
+const modeKey=m=>[m,lvl(),job(),S.lang,S.top,S.topJ].join(),open=m=>R&&!R.end&&R.key===modeKey(m)&&(R.i>0||R.q[0].miss||R.q[0].ok?.length);
+const goCard=()=>`<section class="card gocard"><div class="gol"><span><b>${lvl()}</b> · ${esc(L3(tops()[top1()].t))}${care()?' · '+t('j_'+job()):''}</span><button class="lnk" data-go="/course">${t('change')}</button></div>
  <button class="btn acc wide" data-go="/round">${t(open('round')?'goOn':'go')}${ic('right')}</button><p class="mut">${t('goP')}${dueWords().length?`<br><b>${t('dueN')}: ${dueWords().length}</b>`:''}</p>
  <button class="btn alt wide" data-go="/light"><span class="tt"><b>${t(open('light')?'goOn':'light')}</b><small>${t('lightP')}</small></span></button></section>`;
 PAGES.course={tab:'/',up:'/',title:()=>t('course'),html:()=>{
  const row=(act,list,cur,name)=>`<div class="opts pickl">${list.map(([k,on])=>btn(act,k,`${name(k)}${on?'':` <small>${t('soon')}</small>`}`,'chipbtn',`aria-pressed="${k===cur}"${on?'':' disabled'}`)).join('')}</div>`;
  const tiles=(h,l,on)=>`<h2>${h}</h2><div class="tiles">${l.map(i=>`<button class="tile${i===on?' ontop':''}" data-do="setT" data-v="${i}" aria-pressed="${i===on}"><span class="tt"><b>${esc(L3(tops()[i].t))}</b>${bar(doneOf(topIds(i)),topIds(i).length)}<small>${doneOf(topIds(i))} / ${topIds(i).length} ${t('solved')}</small></span></button>`).join('')}</div>`;
- return`<p class="mut">${t('courseP')}</p><div class="card"><h2>${t('level')}</h2>${row('setL',LVLS,lvl(),k=>k)}<h2 class="mt">${t('job')}</h2>${row('setJ',JOBS,job(),k=>t('j_'+k))}</div>${tops()?tiles(t('topic'),baseTops(),top1())+(care()?tiles(t('j_'+job()),jobTops(),topJ()):''):''}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
+ return`<p class="mut">${t('courseP')}</p><div class="card"><h2>${t('level')}</h2>${row('setL',LVLS,lvl(),k=>k)}<h2 class="mt">${t('job')}</h2>${row('setJ',JOBS,job(),k=>t('j_'+k))}</div>${tiles(t('topic'),baseTops(),top1())+(care()?tiles(t('j_'+job()),jobTops(),topJ()):'')}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
 ACT.setL=k=>{if(k!==S.lvl){delete S.top;delete S.topJ}S.lvl=k;save();render()};ACT.setT=v=>{S[baseTops().includes(+v)?'top':'topJ']=+v;save();render()};ACT.setJ=k=>{S.job=k;save();render()};
 const roundPage=(mode,title)=>({tab:'/',up:'/',title:()=>t(title),html:()=>'<div id="rBox"></div>',after:()=>{if(!R||R.end||R.key!==modeKey(mode))R=newRound(mode);drawRound(true)}});
 PAGES.round=roundPage('round','go');PAGES.light=roundPage('light','light');
