@@ -59,15 +59,18 @@ const withDue=(w,due=dueWords().slice(0,3))=>[...due,...w.filter(x=>!due.some(y=
 
 /* A1: krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme */
 const TOPS=A1.map((x,i)=>i).filter(i=>A1[i].job==='all'),topIds=i=>[...A1[i].o.map((_,j)=>`a1:${i}:o:${j}`),...A1[i].g.map((_,j)=>`a1:${i}:g:${j}`)];
-const topOk=i=>doneOf(topIds(i))>=topIds(i).length*.8;
+const topOk=i=>i!==undefined&&doneOf(topIds(i))>=topIds(i).length*.8;
 const top1=()=>TOPS.includes(S.top)?S.top:TOPS.find(i=>!topOk(i))??TOPS.at(-1);
+// teme izabranog zanimanja: izabrana, pa prva nedovršena, a kad su sve gotove, svaki dan druga
+const jobTops=()=>care()?A1.map((x,i)=>i).filter(i=>A1[i].job===job()):[];
+const topJ=()=>{const l=jobTops();return l.includes(S.topJ)?S.topJ:l.find(i=>!topOk(i))??l[dayNo()%l.length]};
 const a1words=i=>A1[i].w.map(([a,w,pic,...tr])=>({n:[a,w],k:w.toLowerCase(),pic,tr}));
 const a1gram=(i,n)=>take(A1[i].g.map((q,j)=>({q,id:`a1:${i}:g:${j}`})),n,0,x=>x.id).map(({q,id})=>({t:'pick',kind:'kGram',id,text:q[0],opts:shuffle(q[1]),right:q[1][0],trq:q[li()+2],why:L3(A1[i].r),say:q[0].replace('___',q[1][0])}));
 function a1order(i){const {o,id}=take(A1[i].o.map((o,j)=>({o,id:`a1:${i}:o:${j}`})),1,0,x=>x.id)[0];
  return{t:'build',kind:'tOrder',id,text:o[li()+1],ways:[o[0],...(o[4]||[])].map(x=>x.split(' ')),pool:shuffle(o[0].split(' ').map((w,j)=>({w,j}))),pos:[],bad:'wrongW'}}
 const a1talk=(i,n)=>shuffle(A1[i].d).slice(0,n).map(d=>({t:'pick',kind:'kTalk',text:d[0],auto:d[0],opts:shuffle(d[1]),right:d[1][0],trq:`${d[2][li()]} – ${d[3][li()]}`,say:d[1][0]}));
 function a1round(mode){
- const T=top1(),J=care()?A1.findIndex(x=>x.job===job()):T,own=J<0?T:J,fresh=l=>shuffle(l).sort((a,b)=>(S.known?.[a.n[1]]||0)-(S.known?.[b.n[1]]||0));
+ const T=top1(),own=topJ()??T,fresh=l=>shuffle(l).sort((a,b)=>(S.known?.[a.n[1]]||0)-(S.known?.[b.n[1]]||0));
  let w=fresh(a1words(T)),c=own===T?w.slice(4).concat(w.slice(0,4)):fresh(a1words(own));if(mode!=='light')w=withDue(w);const noun=l=>l.find(x=>x.n[0]);
  if(mode==='light'){w=withDue(w.reverse());c=own===T?w.slice(8):c.reverse(); // poznate prvo
   const [d]=a1talk(own,1);return[pairsTask(w),listenTask(w[4],w),artTask(noun(c)),listenTask(c[1],c),pairsTask(c.slice(4)),d]}
@@ -76,7 +79,7 @@ function a1round(mode){
 let R=null; // {key, q:[zadaci], i, first, scored, pts, redo:[], end}
 let noSound=false;
 function newRound(mode){
- if(lvl()==='A1'){const q=a1round(mode).filter(x=>!noSound||!x.listen);return{key:modeKey(mode),mode,top:top1(),was:topOk(top1()),q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
+ if(lvl()==='A1'){const q=a1round(mode).filter(x=>!noSound||!x.listen);return{key:modeKey(mode),mode,top:top1(),was:topOk(top1()),topJ:topJ(),wasJ:topOk(topJ()),q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
  const all=wordList().filter(x=>okLvl(x.lvl)||care()&&x.care);let q;
  if(mode==='light'){ // poznate reči prvo
   const kn=x=>S.known?.[x.n[1]]||S.saved.includes(x.k)?0:1,w=shuffle(all).sort((a,b)=>kn(a)-kn(b)||(care()?b.care-a.care:0)).slice(0,14);w.splice(0,w.length,...withDue(w));
@@ -87,14 +90,15 @@ function newRound(mode){
  return{key:modeKey(mode),mode,q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
 
 /* ---------- PRIKAZ ---------- */
-const modeKey=m=>[m,lvl(),job(),S.lang,lvl()==='A1'?S.top??'':''].join(),open=m=>R&&!R.end&&R.key===modeKey(m)&&(R.i>0||R.q[0].miss||R.q[0].ok?.length);
+const modeKey=m=>[m,lvl(),job(),S.lang,lvl()==='A1'?[S.top,S.topJ]:''].join(),open=m=>R&&!R.end&&R.key===modeKey(m)&&(R.i>0||R.q[0].miss||R.q[0].ok?.length);
 const goCard=()=>`<section class="card gocard"><div class="gol"><span><b>${lvl()}</b> · ${lvl()==='A1'?esc(L3(A1[top1()].t))+(care()?' · ':''):''}${lvl()==='A1'&&!care()?'':t('j_'+job())}</span><button class="lnk" data-go="/course">${t('change')}</button></div>
  <button class="btn acc wide" data-go="/round">${t(open('round')?'goOn':'go')}${ic('right')}</button><p class="mut">${t('goP')}${dueWords().length?`<br><b>${t('dueN')}: ${dueWords().length}</b>`:''}</p>
  <button class="btn alt wide" data-go="/light"><span class="tt"><b>${t(open('light')?'goOn':'light')}</b><small>${t('lightP')}</small></span></button></section>`;
 PAGES.course={tab:'/',up:'/',title:()=>t('course'),html:()=>{
  const row=(act,list,cur,name)=>`<div class="opts pickl">${list.map(([k,on])=>btn(act,k,`${name(k)}${on?'':` <small>${t('soon')}</small>`}`,'chipbtn',`aria-pressed="${k===cur}"${on?'':' disabled'}`)).join('')}</div>`;
- return`<p class="mut">${t('courseP')}</p><div class="card"><h2>${t('level')}</h2>${row('setL',LVLS,lvl(),k=>k)}<h2 class="mt">${t('job')}</h2>${row('setJ',JOBS,job(),k=>t('j_'+k))}</div>${lvl()==='A1'?`<h2>${t('topic')}</h2><div class="tiles">${TOPS.map(i=>`<button class="tile${i===top1()?' ontop':''}" data-do="setT" data-v="${i}" aria-pressed="${i===top1()}"><span class="tt"><b>${esc(L3(A1[i].t))}</b>${bar(doneOf(topIds(i)),topIds(i).length)}<small>${doneOf(topIds(i))} / ${topIds(i).length} ${t('solved')}</small></span></button>`).join('')}</div>`:''}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
-ACT.setL=k=>{S.lvl=k;save();render()};ACT.setT=v=>{S.top=+v;save();render()};ACT.setJ=k=>{S.job=k;save();render()};
+ const tiles=(h,l,on)=>`<h2>${h}</h2><div class="tiles">${l.map(i=>`<button class="tile${i===on?' ontop':''}" data-do="setT" data-v="${i}" aria-pressed="${i===on}"><span class="tt"><b>${esc(L3(A1[i].t))}</b>${bar(doneOf(topIds(i)),topIds(i).length)}<small>${doneOf(topIds(i))} / ${topIds(i).length} ${t('solved')}</small></span></button>`).join('')}</div>`;
+ return`<p class="mut">${t('courseP')}</p><div class="card"><h2>${t('level')}</h2>${row('setL',LVLS,lvl(),k=>k)}<h2 class="mt">${t('job')}</h2>${row('setJ',JOBS,job(),k=>t('j_'+k))}</div>${lvl()==='A1'?tiles(t('topic'),TOPS,top1())+(care()?tiles(t('j_'+job()),jobTops(),topJ()):''):''}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
+ACT.setL=k=>{S.lvl=k;save();render()};ACT.setT=v=>{S[TOPS.includes(+v)?'top':'topJ']=+v;save();render()};ACT.setJ=k=>{S.job=k;save();render()};
 const roundPage=(mode,title)=>({tab:'/',up:'/',title:()=>t(title),html:()=>'<div id="rBox"></div>',after:()=>{if(!R||R.end||R.key!==modeKey(mode))R=newRound(mode);drawRound(true)}});
 PAGES.round=roundPage('round','go');PAGES.light=roundPage('light','light');
 const cur=()=>R.q[R.i];
@@ -146,6 +150,7 @@ ACT.rPair=v=>{const x=cur();x.bad2=null;
 ACT.rNext=()=>{R.i++;if(R.i>=R.q.length)R.end=true;drawRound(true);scrollTo(0,0)};
 function drawEnd(){
  const topDone=R.top!==undefined&&!R.was&&topOk(R.top);if(topDone&&S.top===R.top){delete S.top;save()}
+ if(!R.wasJ&&R.topJ!==undefined&&R.topJ===S.topJ&&topOk(R.topJ)){delete S.topJ;save()}
  $('rBox').innerHTML=`<div class="card rend"><p class="rstar" aria-hidden="true">★</p><h1>${t('endH')}</h1><div class="stats two"><div><b>${R.first} / ${R.n}</b><span>${t('endOk')}</span></div><div><b>${R.pts}</b><span>${t('endPts')}</span></div></div>
  ${topDone?`<p class="okk"><b>${t('topOk')}</b></p>`:''}${R.redo.length?`<p><b>${t('endW')}</b></p><ul class="saved">${R.redo.map(w=>`<li>${btn('rSay',w,ic('sound'),'icb',`aria-label="${t('Listen')}"`)}<span lang="de"><b>${esc(w)}</b></span></li>`).join('')}</ul>`:''}
  ${btn('rMore','',t('more')+ic('right'),'btn acc wide')}<button class="btn alt wide" data-go="/">${t('enough')}</button></div>`}
