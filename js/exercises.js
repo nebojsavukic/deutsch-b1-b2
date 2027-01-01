@@ -1,7 +1,8 @@
 /* ---------- RED REČI ---------- */
 const OS={}; // OS: stanje svake rečenice, pa povratak na prethodnu ništa ne briše
 // oznake rečenica: osnova ima zajedničku zbirku, a zanimanje i rečenice iz svojih tema na izabranom nivou
-const oList=()=>[...(care()?jobTops().flatMap(i=>tops()[i].o.map((_,j)=>tid(i,'o',j))):[]),...(care()&&!['B1','B2'].includes(lvl())?[]:ORDER.map((_,i)=>'o:'+i).filter((_,i)=>orderJob(i)===job()))];
+const oList=()=>{const l=oAll();return pro()?l:l.slice(0,FREE_O)};
+const oAll=()=>[...(care()?jobTops().flatMap(i=>tops()[i].o.map((_,j)=>tid(i,'o',j))):[]),...(care()&&!['B1','B2'].includes(lvl())?[]:ORDER.map((_,i)=>'o:'+i).filter((_,i)=>orderJob(i)===job()))];
 const oState=i=>OS[i]||={pos:[],miss:missed(i),fb:'',res:null,pool:shuffle(oItem(i).de.split(' ').map((w,j)=>({w,j})))};
 // tačne varijante koje počinju onim što je već složeno
 const oWays=i=>[oItem(i).de,...oItem(i).alt].map(x=>x.split(' ')).filter(a=>oState(i).pos.every((j,k)=>oState(i).pool.find(x=>x.j===j).w===a[k]));
@@ -14,7 +15,7 @@ function drawOrder(){
  <div class="answer" lang="de">${s.pos.map(j=>`<span class="tk ok">${esc(s.pool.find(x=>x.j===j).w)}</span>`).join('')}${ok?'<b>.</b>':''}</div>
  <div class="pool" lang="de">${ok?'':s.pool.filter(x=>!s.pos.includes(x.j)).map(x=>btn('oPick',x.j,esc(x.w),'tk')).join('')}</div>
  <div class="feedback ${ok?'good':'no'}" role="status">${ok?esc((s.miss?`${t('correct')} (${t('mistakes')}: ${s.miss})`:t('perfect'))+ptsText(s.res)):s.fb?esc(t('wrongW')):''}</div>
- ${ok?`<div class="rule"><b>${t('rule')}</b> ${o.why}</div><div class="rowbtns">${btn('oSay','',ic('sound')+t('Listen'),'btn alt')}</div>`:''}</div>${pager('oGo',at,L.length,ok)}`}
+ ${ok?`<div class="rule"><b>${t('rule')}</b> ${o.why}</div><div class="rowbtns">${btn('oSay','',ic('sound')+t('Listen'),'btn alt')}</div>`:''}</div>${pager('oGo',at,L.length,ok)}${at===L.length-1?offer():''}`}
 ACT.oGo=v=>{const L=oList();S.oi=L[L.indexOf(S.oi)+ +v]??S.oi;save();drawOrder()};
 ACT.oSay=()=>{const s=oState(S.oi);say(s.pos.map(j=>s.pool.find(x=>x.j===j).w).join(' ').replace(/ ,/g,','))};
 ACT.oPick=(v,b)=>{
@@ -60,7 +61,7 @@ ACT.tPick=k=>{tk=k;drawTense();say(sentence(verbs()[tv],tp,tk).txt)};
 const gList=()=>care()?jobTops().map(i=>lvl().toLowerCase()+'-'+i):GR.map((_,i)=>String(i));
 function gItem(k){const[l,i]=String(k).split('-');if(!i)return GR[l]&&{...GR[l],ids:topicIds(l)};
  const T=COURSE[l.toUpperCase()]?.[i];return T&&{t:T.t,l:l.toUpperCase(),r:T.r,q:T.g,e:T.o.slice(0,2).map(o=>[o[0].replace(/ ,/g,',')+'.',o[li()+1]]),ids:T.g.map((_,j)=>`${l}:${i}:g:${j}`)}}
-PAGES.gram={tab:'/ex',up:'/ex',title:()=>t('tGram'),html:()=>`<div class="tiles">${gList().map(k=>[k,gItem(k)]).map(([k,g])=>`<button class="tile" data-go="/topic/${k}"><span class="tt"><b>${esc(L3(g.t))}</b>${bar(doneOf(g.ids),g.q.length)}<small>${g.l} · ${doneOf(g.ids)} / ${g.q.length} ${t('solved')}</small></span></button>`).join('')}</div>`};
+PAGES.gram={tab:'/ex',up:'/ex',title:()=>t('tGram'),html:()=>`<div class="tiles">${gList().map(k=>[k,gItem(k)]).map(([k,g])=>`<button class="tile" data-go="/topic/${k}"><span class="tt"><b>${esc(L3(g.t))}${locked('topic',k)?lockI():''}</b>${bar(doneOf(g.ids),g.q.length)}<small>${g.l} · ${doneOf(g.ids)} / ${g.q.length} ${t('solved')}</small></span></button>`).join('')}</div>`};
 const GQ={}; // redni broj otvorenog pitanja po temi
 PAGES.topic={tab:'/ex',up:'/gram',keep:true,ok:a=>!!gItem(a),title:a=>L3(gItem(a).t),html:a=>{const g=gItem(a);
  return`<div class="card"><span class="pill">${g.l}</span><p class="rtext">${L3(g.r)}</p><ul class="ex">${g.e.map(x=>`<li><b lang="de">${esc(x[0])}</b><br><span class="mut">${esc(L3(x[1]))}</span></li>`).join('')}</ul></div><div id="gBox"></div>`},after:drawTopic};

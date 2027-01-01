@@ -243,3 +243,10 @@ main:not(.p-story) .pager{position:sticky;bottom:var(--tab);z-index:5;background
 @media (max-height:480px){.rnext{position:static}}
 @media (prefers-reduced-motion:reduce){.pairs .shake,.rstar{animation:none}}
 .icb.rsm{display:inline-grid;vertical-align:middle;color:var(--blue)}.ontop{border-color:var(--btn);box-shadow:0 0 0 1px var(--btn)}
+/* pretplata */
+.lock{display:inline-flex;vertical-align:-3px;margin-left:8px;color:var(--mut)}.lock svg{width:19px;height:19px}
+.scard{position:relative}.scard .lock{position:absolute;top:10px;right:10px;margin:0;padding:8px;border-radius:50%;background:var(--card);color:var(--ink)}
+.offer{width:100%;margin:12px 0;border:2px solid var(--btn)}
+.plans{display:grid;gap:12px;margin:14px 0}.plan{width:100%;justify-content:space-between;border-width:2px}.plan[aria-checked=true]{border-color:var(--btn);background:var(--soft)}
+.price{text-align:right;flex:none}.price b{display:block;font-size:24px;line-height:1.2;color:var(--blue)}.price small{color:var(--mut)}
+.inc{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:10px}.inc li{display:flex;gap:10px;align-items:center}.inc svg{width:24px;height:24px;flex:none;color:var(--ok)}
