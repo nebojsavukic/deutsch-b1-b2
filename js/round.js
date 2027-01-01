@@ -1,102 +1,97 @@
 /* Kratki krugovi: 8 malih zadataka različite vrste, jedan po jedan, za izabrani nivo i zanimanje.
    Zadaci sa oznakom (id) nose bodove iz baze; parovi, slušanje, čitanje i razgovor su bez bodova. */
-Object.assign(UI,{
-fwd:['Dalje','Next','आगे'],go:['Kreni','Go','शुरू करें'],goOn:['Nastavi krug','Continue the round','राउंड जारी रखें'],goP:['Kratak krug, oko 3 do 5 minuta','A short round, about 3 to 5 minutes','छोटा राउंड, लगभग 3 से 5 मिनट'],
-light:['Lagani krug','Easy round','आसान राउंड'],lightP:['Samo reči i slušanje, za umorne dane','Only words and listening, for tired days','सिर्फ़ शब्द और सुनना, थके दिनों के लिए'],
-course:['Sve teme','All topics','सभी विषय'],level:['Nivo','Level','स्तर'],job:['Zanimanje','Profession','पेशा'],soon:['uskoro','coming soon','जल्द'],
-courseP:['Osnova je ista za sve. Uz nju u svakom krugu dobijaš i zadatke za svoj posao.','The basics are the same for everyone. Each round also includes tasks for your job.','बुनियाद सबके लिए एक है। हर राउंड में आपके काम के अभ्यास भी होते हैं।'],
-j_all:['Samo osnova','Basics only','सिर्फ़ बुनियाद'],j_care:['Nega i medicina','Care and medicine','देखभाल और चिकित्सा'],j_horeca:['Ugostiteljstvo i hoteli','Hospitality','होटल और रेस्तराँ'],j_bau:['Građevina i zanati','Construction and trades','निर्माण और कारीगरी'],
-kPairs:['Spoji parove','Match the pairs','जोड़े मिलाएँ'],kListen:['Koju reč čuješ?','Which word do you hear?','आपको कौन सा शब्द सुनाई देता है?'],kArt:['Koji je član?','Which article?','कौन सा आर्टिकल?'],kGram:['Dopuni rečenicu','Complete the sentence','वाक्य पूरा करें'],kRead:['Pročitaj i odgovori','Read and answer','पढ़ें और जवाब दें'],
-kTalk:['Šta odgovaraš?','What do you answer?','आप क्या जवाब देंगे?'],topic:['Tema','Topic','विषय'],topOk:['Tema je uvežbana. Sledeća te čeka u novom krugu.','Topic practised. The next one is waiting in a new round.','विषय का अभ्यास हो गया। अगला विषय नए राउंड में है।'],
-dueN:['Reči za ponavljanje danas','Words to review today','आज दोहराने के शब्द'],
-tryA:['Nije to. Probaj ponovo.','Not that one. Try again.','यह नहीं है। फिर से कोशिश करें।'],why:['Zašto?','Why?','क्यों?'],mute:['Sada ne mogu da slušam','I can’t listen right now','अभी नहीं सुन सकता'],again:['Ponavljanje','Once more','दोबारा'],
-endH:['Krug je gotov!','Round complete!','राउंड पूरा!'],endOk:['iz prve tačno','right the first time','पहली बार में सही'],endPts:['bodova u krugu','points this round','इस राउंड में अंक'],endW:['Ovo vredi ponoviti:','Worth another look:','इन्हें दोहराना अच्छा रहेगा:'],more:['Još jedan krug','Another round','एक और राउंड'],enough:['Dosta za sada','Enough for now','अभी के लिए बस']});
 
 // ready: ima sadržaja; ostali nivoi i zanimanja se prikazuju kao „uskoro“
 const LVLS=[['A1',1],['A2',1],['B1',1],['B2',1],['C1',1]],JOBS=[['all',1],['care',1],['horeca'],['bau']];
 const lvl=()=>LVLS.some(x=>x[1]&&x[0]===S.lvl)?S.lvl:'B1',job=()=>JOBS.some(x=>x[1]&&x[0]===S.job)?S.job:'all';
-const CARE=/Patient|Arzt|Ärzt|Pfleg|Station|Medik|Krank|Schmerz|Wunde|Verband|Blut|Operation|operiert/;
+/* Izbor važi svuda: uz zanimanje idu samo njegove teme, priče, rečenice i glagoli, a uz „Samo osnova“ samo opšte.
+   Novo zanimanje: teme sa job:'ime' u COURSE, priče sa svojim th, rečenice u ORDER_TH i glagoli u JOBV. */
+const care=()=>job()!=='all';
+const JOBTH={4:'care'},storyJob=st=>JOBTH[st.th]||'all',storyList=()=>STORIES.map((_,i)=>i).filter(i=>storyJob(STORIES[i])===job());
+const orderJob=i=>ORDER_TH[i]==='life'?'all':ORDER_TH[i];
+const JOBV={care:['helfen','messen','geben','nehmen','pflegen','sprechen']},verbs=()=>{const l=V.filter(v=>care()?JOBV[job()]?.includes(v.i):!Object.values(JOBV).flat().includes(v.i));return l.length?l:V};
+const JOBQ={care:/Patient|Arzt|Ärzt|Pfleg|Station|Medik|Krank|Schmerz|Wunde|Verband|Blut|Operation|operiert/},gramJob=q=>Object.keys(JOBQ).find(k=>JOBQ[k].test(q[0]))||'all';
 const B2RULE=['nachdem','k1','je','modv'].map(k=>RL[k]),B2TENSE=['plusq','fut2','k2v'];
 
 /* ---------- SASTAVLJANJE KRUGA ---------- */
 const cache={};
-// imenice iz priča: {k: reč iz rečnika, n: [član, imenica], lvl, care}
+// imenice iz priča: {k: reč iz rečnika, n: [član, imenica], jobs: zanimanja u čijim je pričama}
 function wordList(){return cache.n||=(()=>{const m={};STORIES.forEach(st=>st.s.forEach(s=>(s[0].match(/[A-Za-zÄÖÜäöüß]+/g)||[]).forEach(w=>{const k=w.toLowerCase(),n=/^[A-ZÄÖÜ]/.test(w)&&DICT[k]&&NOUN[k];if(!n)return;
- const x=m[n[1]]||={k,n,lvl:st.lvl,care:false};if(st.lvl==='B1')x.lvl='B1';if(st.th===4)x.care=true})));return Object.values(m)})()}
+ const x=m[n[1]]||={k,n,jobs:new Set()};x.jobs.add(storyJob(st))})));return Object.values(m)})()}
 const okLvl=l=>l==='B1'||lvl()==='B2';
-// n članova liste: nerešeni pre rešenih, a za izabrano zanimanje najmanje "min" iz njega
-function take(list,n,min,id){
- const by=a=>{const s=shuffle(a);return[...s.filter(x=>!S.done[id(x)]),...s.filter(x=>S.done[id(x)])]};
- const own=job()==='all'?[]:by(list.filter(x=>x.care)).slice(0,min);
- return[...own,...by(list.filter(x=>!own.includes(x)))].slice(0,n)}
-const care=()=>job()!=='all';
+// n članova liste: nerešeni pre rešenih
+const take=(list,n,id)=>{const s=shuffle(list);return[...s.filter(x=>!S.done[id(x)]),...s.filter(x=>S.done[id(x)])].slice(0,n)};
 // reč sa članom ili bez njega, prevod i sličica (sličice ima samo A1)
 const deOf=x=>x.n.join(' ').trim(),trOf=x=>x.tr?x.tr[li()]:trL(x.k),wordHtml=n=>n[0]?nounHtml(n):esc(n[1]);
 const artTask=x=>({t:'pick',kind:'kArt',id:'a:'+x.n[1],big:x.n[1],sub:(x.pic?x.pic+' ':'')+trOf(x),opts:['der','die','das'],right:x.n[0],art:1,say:deOf(x),word:x});
 function listenTask(x,all){const o=shuffle(all.filter(y=>y.n[1]!==x.n[1])).slice(0,3);return{t:'pick',kind:'kListen',listen:deOf(x),opts:shuffle([x,...o]).map(deOf),right:deOf(x),sub2:(x.pic?x.pic+' ':'')+trOf(x),word:x}}
 function pairsTask(list){const tr=new Set(),p=[];for(const x of list){const r=trOf(x);if(p.length<4&&r&&!tr.has(r)){tr.add(r);p.push([x.n,(x.pic?x.pic+' ':'')+r,x])}}
  return{t:'pairs',kind:'kPairs',p,l:shuffle([0,1,2,3]),r:shuffle([0,1,2,3]),ok:[],sel:null}}
-function gramTasks(n){const all=GR.flatMap((g,i)=>okLvl(g.l)?g.q.map((q,j)=>({g,q,id:`g:${i}:${j}`,care:CARE.test(q[0])})):[]);
- return take(all,n,1,x=>x.id).map(x=>({t:'pick',kind:'kGram',id:x.id,text:x.q[0],opts:shuffle(x.q[1]),right:x.q[1][0],why:L3(x.g.r),say:x.q[0].replace('___',x.q[1][0])}))}
-function orderTask(){const all=ORDER.map((o,i)=>({o,i,id:'o:'+i,care:ORDER_TH[i]==='care'})).filter(x=>okLvl(B2RULE.includes(x.o[5])?'B2':'B1'));
- const {o,id}=take(all,1,1,x=>x.id)[0],w=o[0].split(' ');
- return{t:'build',kind:'tOrder',id,text:o[li()+1],ways:[o[0],...(o[6]||[])].map(x=>x.split(' ')),pool:shuffle(w.map((x,j)=>({w:x,j}))),pos:[],why:L3(o[5]),bad:'wrongW'}}
-function tenseTask(){const T=shuffle(TENSES.filter(x=>okLvl(B2TENSE.includes(x.k)?'B2':'B1')))[0],vs=V.filter(v=>['pflegen','helfen','messen','waschen'].includes(v.i)),v=shuffle(care()?vs:V)[0],p=Math.random()*6|0,s=sentence(v,p,T.k),need=[s.fin,...s.rest],pool=[...need];
+// zadaci iz priča i starijih vežbi (B1 i B2); vraćaju undefined ako za izabrano zanimanje nema nijednog
+function gramTask(){const all=GR.flatMap((g,i)=>okLvl(g.l)?g.q.map((q,j)=>({g,q,id:`g:${i}:${j}`})):[]).filter(x=>gramJob(x.q)===job());
+ return take(all,1,x=>x.id).map(x=>({t:'pick',kind:'kGram',id:x.id,text:x.q[0],opts:shuffle(x.q[1]),right:x.q[1][0],why:L3(x.g.r),say:x.q[0].replace('___',x.q[1][0])}))[0]}
+function orderTask(){const all=ORDER.map((o,i)=>({o,i,id:'o:'+i})).filter(x=>orderJob(x.i)===job()&&okLvl(B2RULE.includes(x.o[5])?'B2':'B1'));
+ return take(all,1,x=>x.id).map(x=>buildOrder(x.id))[0]}
+function tenseTask(){const T=shuffle(TENSES.filter(x=>okLvl(B2TENSE.includes(x.k)?'B2':'B1')))[0],v=shuffle(verbs())[0],p=Math.random()*6|0,s=sentence(v,p,T.k),need=[s.fin,...s.rest],pool=[...need];
+ if(care()&&!JOBV[job()])return;
  for(const c of shuffle([v.pr[p],v.pt[p],v.i,v.p2,AUX.haben.pr[p],AUX.sein.pr[p],AUX.werden.pr[p],v.pr[(p+2)%6]]))if(pool.length<need.length+2&&!pool.includes(c))pool.push(c);
  return{t:'build',kind:'tTense',id:`t:${v.i}:${p}:${T.k}`,text:`${v.i} (${v.tr[li()]}) · ${T.n}`,frame:[cap(PERS[p]),v.c],ways:[need],pool:shuffle(pool.map((w,j)=>({w,j}))),pos:[],why:L3(T.r),full:s.txt,bad:'wrongForm'}}
-function readTask(){const all=STORIES.flatMap((st,i)=>okLvl(st.lvl)?QZ[i].map(q=>({st,q,care:st.th===4})):[]);
- const {st,q}=take(all,1,1,()=>'')[0],at=q[2],lines=st.s.slice(Math.max(0,at-1),at+1);
+function readTask(){const all=storyList().flatMap(i=>okLvl(STORIES[i].lvl)?QZ[i].map(q=>({st:STORIES[i],q})):[]);if(!all.length)return;
+ const {st,q}=shuffle(all)[0],at=q[2],lines=st.s.slice(Math.max(0,at-1),at+1);
  return{t:'pick',kind:'kRead',lines:lines.map(x=>x[0]),tr:lines.map(x=>x[li()+1]).join(' '),text:q[0],opts:shuffle(q[1]),right:q[1][0]}}
+// rečenica za red reči po oznaci iz baze: „o:12“ ili „a1:3:o:2“
+const oItem=id=>{const[k,a,,j]=id.split(':');if(k==='o'){const o=ORDER[a];return{de:o[0],tr:o[li()+1],tag:L3(o[4]),why:L3(o[5]),alt:o[6]||[]}}
+ const T=COURSE[k.toUpperCase()][a],o=T.o[j];return{de:o[0],tr:o[li()+1],tag:L3(T.t),why:L3(T.r),alt:o[4]||[]}};
+const buildOrder=id=>{const o=oItem(id);return{t:'build',kind:'tOrder',id,text:o.tr,ways:[o.de,...o.alt].map(x=>x.split(' ')),pool:shuffle(o.de.split(' ').map((w,j)=>({w,j}))),pos:[],why:id[0]==='o'?o.why:'',bad:'wrongW'}};
 /* Ponavljanje: reč se vraća posle 1, 3, 7, 14 i 30 dana; posle greške opet sutra. S.rep: {reč: [korak, dan]}, čuva se na uređaju. */
 const GAPS=[1,3,7,14,30],dayNo=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
 function rep(x,ok){const k=deOf(x),r=(S.rep||={})[k],d=dayNo();
  if(ok&&r&&r[1]>d)return; // već uvežbana, još nije na redu
  const n=ok?Math.min(r?r[0]+1:0,GAPS.length-1):0;S.rep[k]=[n,d+GAPS[n]];save()}
-const allWords=()=>cache.all||=[...wordList(),...Object.values(COURSE).flat().flatMap(topWords)].filter((x,i,a)=>a.findIndex(y=>deOf(y)===deOf(x))===i);
+const allWords=()=>cache[job()]||=[...wordList().filter(x=>x.jobs.has(job())),...Object.values(COURSE).flat().filter(T=>T.job===job()).flatMap(topWords)].filter((x,i,a)=>a.findIndex(y=>deOf(y)===deOf(x))===i);
+// reči izabranog nivoa i zanimanja
+const lvlWords=()=>{const s=new Set(),l=[...jobTops().flatMap(i=>topWords(tops()[i])),...(['B1','B2'].includes(lvl())?wordList().filter(x=>x.jobs.has(job())):[])];return l.filter(x=>!s.has(x.n[1])&&s.add(x.n[1]))};
 const dueWords=()=>{const d=dayNo();return allWords().filter(x=>S.rep?.[deOf(x)]?.[1]<=d).sort((a,b)=>S.rep[deOf(a)][1]-S.rep[deOf(b)][1])};
 // najviše tri reči za ponavljanje na početak spiska
 const withDue=(w,due=dueWords().slice(0,3))=>[...due,...w.filter(x=>!due.some(y=>deOf(y)===deOf(x)))];
 
-/* Krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme. Novi nivo samo dodaj u COURSE. */
+/* Krug iz teme koja je na redu. Novi nivo samo dodaj u COURSE. */
 const COURSE={A1,A2,B1,B2,C1},tops=()=>COURSE[lvl()];
 const tid=(i,k,j)=>`${lvl().toLowerCase()}:${i}:${k}:${j}`;
 // at: mesto na spisku, jer redni broj teme ne sme da se menja
-const baseTops=()=>tops().map((x,i)=>i).filter(i=>tops()[i].job==='all').sort((a,b)=>(tops()[a].at??a)-(tops()[b].at??b)),topIds=i=>[...tops()[i].o.map((_,j)=>tid(i,'o',j)),...tops()[i].g.map((_,j)=>tid(i,'g',j))];
+const jobTops=()=>tops().map((x,i)=>i).filter(i=>tops()[i].job===job()).sort((a,b)=>(tops()[a].at??a)-(tops()[b].at??b)),topIds=i=>[...tops()[i].o.map((_,j)=>tid(i,'o',j)),...tops()[i].g.map((_,j)=>tid(i,'g',j))];
 const topOk=i=>i!==undefined&&doneOf(topIds(i))>=topIds(i).length*.8;
-const top1=()=>{const l=baseTops();return l.includes(S.top)?S.top:l.find(i=>!topOk(i))??l.at(-1)};
-// teme izabranog zanimanja: izabrana, pa prva nedovršena, a kad su sve gotove, svaki dan druga
-const jobTops=()=>care()?tops().map((x,i)=>i).filter(i=>tops()[i].job===job()):[];
-const topJ=()=>{const l=jobTops();return l.includes(S.topJ)?S.topJ:l.find(i=>!topOk(i))??l[dayNo()%l.length]};
+// izabrana tema, pa prva nedovršena, a kad su sve gotove, svaki dan druga
+const topKey=()=>care()?'topJ':'top',topNow=()=>{const l=jobTops(),s=S[topKey()];return l.includes(s)?s:l.find(i=>!topOk(i))??l[dayNo()%l.length]};
 const topWords=T=>T.w.map(([a,w,pic,...tr])=>({n:[a,w],k:w.toLowerCase(),pic,tr}));
-const topGram=(i,n)=>take(tops()[i].g.map((q,j)=>({q,id:tid(i,'g',j)})),n,0,x=>x.id).map(({q,id})=>({t:'pick',kind:'kGram',id,text:q[0],opts:shuffle(q[1]),right:q[1][0],trq:q[li()+2],why:L3(tops()[i].r),say:q[0].replace('___',q[1][0])}));
-function topOrder(i){const {o,id}=take(tops()[i].o.map((o,j)=>({o,id:tid(i,'o',j)})),1,0,x=>x.id)[0];
- return{t:'build',kind:'tOrder',id,text:o[li()+1],ways:[o[0],...(o[4]||[])].map(x=>x.split(' ')),pool:shuffle(o[0].split(' ').map((w,j)=>({w,j}))),pos:[],bad:'wrongW'}}
+const topGram=(i,n)=>take(tops()[i].g.map((q,j)=>({q,id:tid(i,'g',j)})),n,x=>x.id).map(({q,id})=>({t:'pick',kind:'kGram',id,text:q[0],opts:shuffle(q[1]),right:q[1][0],trq:q[li()+2],why:L3(tops()[i].r),say:q[0].replace('___',q[1][0])}));
+const topOrder=i=>buildOrder(take(tops()[i].o.map((_,j)=>tid(i,'o',j)),1,x=>x)[0]);
 const topTalk=(i,n)=>shuffle(tops()[i].d).slice(0,n).map(d=>({t:'pick',kind:'kTalk',text:d[0],auto:d[0],opts:shuffle(d[1]),right:d[1][0],trq:`${d[2][li()]} – ${d[3][li()]}`,say:d[1][0]}));
 function topRound(mode){
- const T=top1(),own=topJ()??T,fresh=l=>shuffle(l).sort((a,b)=>(S.known?.[a.n[1]]||0)-(S.known?.[b.n[1]]||0));
- let w=fresh(topWords(tops()[T])),c=own===T?w.slice(4).concat(w.slice(0,4)):fresh(topWords(tops()[own]));if(mode!=='light')w=withDue(w);const noun=l=>l.find(x=>x.n[0]);
- if(mode==='light'){w=withDue(w.reverse());c=own===T?w.slice(8):c.reverse(); // poznate prvo
-  const [d]=topTalk(own,1);return[pairsTask(w),listenTask(w[4],w),artTask(noun(c)),listenTask(c[1],c),pairsTask(c.slice(4)),d]}
- const [g1,g2]=own===T?topGram(T,2):[...topGram(T,1),...topGram(own,1)];
+ const T=topNow();let w=shuffle(topWords(tops()[T])).sort((a,b)=>(S.known?.[a.n[1]]||0)-(S.known?.[b.n[1]]||0));
+ const noun=l=>l.find(x=>x.n[0]);let c=w.slice(4).concat(w.slice(0,4));
+ if(mode==='light'){w=withDue(w.reverse());c=w.slice(8); // poznate prvo
+  return[pairsTask(w),listenTask(w[4],w),artTask(noun(c)),listenTask(c[1],c),pairsTask(c.slice(4)),topTalk(T,1)[0]]}
+ w=withDue(w);const [g1,g2]=topGram(T,2);
  // B1 i B2 imaju i priče, red reči i vremena iz starijih vežbi: deo zadataka u krugu dolazi odatle
- const old=(f,g)=>['B1','B2'].includes(lvl())&&Math.random()<.4?f():g();
- return[pairsTask(w),listenTask(w[0],w),g1,old(readTask,()=>topTalk(T,1)[0]),artTask(noun(c)),old(orderTask,()=>topOrder(Math.random()<.35?own:T)),pairsTask(c.filter(x=>!w.slice(0,4).includes(x))),old(()=>Math.random()<.5?tenseTask():gramTasks(1)[0],()=>g2)]}
+ const old=(f,g)=>['B1','B2'].includes(lvl())&&Math.random()<.4&&f()||g();
+ return[pairsTask(w),listenTask(w[0],w),g1,old(readTask,()=>topTalk(T,1)[0]),artTask(noun(c)),old(orderTask,()=>topOrder(T)),pairsTask(c.filter(x=>!w.slice(0,4).includes(x))),old(()=>Math.random()<.5?tenseTask():gramTask(),()=>g2)]}
 let R=null; // {key, q:[zadaci], i, first, scored, pts, redo:[], end}
 let noSound=false;
 function newRound(mode){
- const q=topRound(mode).filter(x=>!noSound||!x.listen);return{key:modeKey(mode),mode,top:top1(),was:topOk(top1()),topJ:topJ(),wasJ:topOk(topJ()),q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
+ const q=topRound(mode).filter(x=>!noSound||!x.listen);return{key:modeKey(mode),mode,top:topNow(),was:topOk(topNow()),q,n:q.length,i:0,first:0,pts:0,redo:[],end:false}}
 
 /* ---------- PRIKAZ ---------- */
 const modeKey=m=>[m,lvl(),job(),S.lang,S.top,S.topJ].join(),open=m=>R&&!R.end&&R.key===modeKey(m)&&(R.i>0||R.q[0].miss||R.q[0].ok?.length);
 const pickRow=(act,list,cur,name)=>`<div class="opts pickl">${list.map(([k,on])=>btn(act,k,`${name(k)}${on?'':` <small>${t('soon')}</small>`}`,'chipbtn',`aria-pressed="${k===cur}"${on?'':' disabled'}`)).join('')}</div>`;
 const goCard=()=>`<section class="card gocard"><h2>${t('level')}</h2>${pickRow('setL',LVLS,lvl(),k=>k)}<h2 class="mt">${t('job')}</h2>${pickRow('setJ',JOBS,job(),k=>t('j_'+k))}
- <div class="gol"><span>${t('topic')}: <b>${esc(L3(tops()[top1()].t))}</b></span><button class="lnk" data-go="/course">${t('course')}</button></div>
+ <div class="gol"><span>${t('topic')}: <b>${esc(L3(tops()[topNow()].t))}</b></span><button class="lnk" data-go="/course">${t('course')}</button></div>
  <button class="btn acc wide" data-go="/round">${t(open('round')?'goOn':'go')}${ic('right')}</button><p class="mut">${t('goP')}${dueWords().length?`<br><b>${t('dueN')}: ${dueWords().length}</b>`:''}</p>
  <button class="btn alt wide" data-go="/light"><span class="tt"><b>${t(open('light')?'goOn':'light')}</b><small>${t('lightP')}</small></span></button></section>`;
 PAGES.course={tab:'/',up:'/',title:()=>t('course'),html:()=>{
  const tiles=(h,l,on)=>`<h2>${h}</h2><div class="tiles">${l.map(i=>`<button class="tile${i===on?' ontop':''}" data-do="setT" data-v="${i}" aria-pressed="${i===on}"><span class="tt"><b>${esc(L3(tops()[i].t))}</b>${bar(doneOf(topIds(i)),topIds(i).length)}<small>${doneOf(topIds(i))} / ${topIds(i).length} ${t('solved')}</small></span></button>`).join('')}</div>`;
- return`<p class="mut">${t('courseP')}</p>${tiles(t('topic'),baseTops(),top1())+(care()?tiles(t('j_'+job()),jobTops(),topJ()):'')}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
-ACT.setL=k=>{if(k!==S.lvl){delete S.top;delete S.topJ}S.lvl=k;save();render()};ACT.setT=v=>{S[baseTops().includes(+v)?'top':'topJ']=+v;save();render()};ACT.setJ=k=>{S.job=k;save();render()};
+ return`<p class="mut">${t('courseP')}</p>${tiles(t(care()?'j_'+job():'topic'),jobTops(),topNow())}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
+ACT.setL=k=>{if(k!==S.lvl){delete S.top;delete S.topJ}S.lvl=k;save();render()};ACT.setT=v=>{S[topKey()]=+v;save();render()};ACT.setJ=k=>{S.job=k;S.last='';thF=-1;save();render()};
 const roundPage=(mode,title)=>({tab:'/',up:'/',title:()=>t(title),html:()=>'<div id="rBox"></div>',after:()=>{if(!R||R.end||R.key!==modeKey(mode))R=newRound(mode);drawRound(true)}});
 PAGES.round=roundPage('round','go');PAGES.light=roundPage('light','light');
 const cur=()=>R.q[R.i];
@@ -147,8 +142,7 @@ ACT.rPair=v=>{const x=cur();x.bad2=null;
  drawRound()};
 ACT.rNext=()=>{R.i++;if(R.i>=R.q.length)R.end=true;drawRound(true);scrollTo(0,0)};
 function drawEnd(){
- const topDone=R.top!==undefined&&!R.was&&topOk(R.top);if(topDone&&S.top===R.top){delete S.top;save()}
- if(!R.wasJ&&R.topJ!==undefined&&R.topJ===S.topJ&&topOk(R.topJ)){delete S.topJ;save()}
+ const topDone=R.top!==undefined&&!R.was&&topOk(R.top);if(topDone&&S[topKey()]===R.top){delete S[topKey()];save()}
  $('rBox').innerHTML=`<div class="card rend"><p class="rstar" aria-hidden="true">★</p><h1>${t('endH')}</h1><div class="stats two"><div><b>${R.first} / ${R.n}</b><span>${t('endOk')}</span></div><div><b>${R.pts}</b><span>${t('endPts')}</span></div></div>
  ${topDone?`<p class="okk"><b>${t('topOk')}</b></p>`:''}${R.redo.length?`<p><b>${t('endW')}</b></p><ul class="saved">${R.redo.map(w=>`<li>${btn('rSay',w,ic('sound'),'icb',`aria-label="${t('Listen')}"`)}<span lang="de"><b>${esc(w)}</b></span></li>`).join('')}</ul>`:''}
  ${btn('rMore','',t('more')+ic('right'),'btn acc wide')}<button class="btn alt wide" data-go="/">${t('enough')}</button></div>`}

@@ -96,5 +96,5 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.user)setTimeout(forget)});
 // jedan korak ispod prve strane, da „nazad“ na telefonu ne izbaci iz aplikacije
 if(history.state?.n===undefined){const h=location.hash||'#/';history.replaceState({guard:1},'','#/');history.pushState({n:0},'',h)}
-render();
-refreshMe().then(flush).then(()=>ping());
+loadLang(S.lang).catch(()=>loadLang(S.lang='en')).then(()=>{render();refreshMe().then(flush).then(()=>ping())},
+ ()=>{$('main').innerHTML='<div class="card"><p><b>Offline</b></p><button class="btn" id="re">↻</button></div>';$('re').onclick=()=>location.reload()});
