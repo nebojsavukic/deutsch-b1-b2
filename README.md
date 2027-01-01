@@ -13,6 +13,10 @@ Adresa: https://nebojsavukic.github.io/deutsch-b1-b2/
 - Admin vidi samo ukupan broj korisnika po danu i nedelji (`admin_totals`). O pojedincu se beleži samo dan kada je otvorio aplikaciju.
 - `0005_admin_totals.sql` se izvršava pre objavljivanja stranice, a `0006_no_personal_tracking.sql` posle.
 
+## Pretplata
+
+`js/pay.js`: cene, ekran za izbor (mesečno ili godišnje) i šta je besplatno (prva tema svakog nivoa i zanimanja). Dok je `PAY.on` false, sve je otvoreno. Probni prikaz: dodaj `?pretplata=proba` na adresu, a `?pretplata=ne` ga isključuje. Naplata i pravo zaključavanje u bazi još nisu povezani.
+
 ## Kratki krugovi
 
 `js/round.js` sastavlja krug od 8 zadataka iz postojećeg sadržaja, za izabrani nivo i zanimanje (`LVLS`, `JOBS`; bez oznake 1 stoji „uskoro“). Izbor se čuva na uređaju. Izbor zanimanja važi svuda: teme, priče, rečenice, glagoli i reči idu samo iz njega, a uz „Samo osnova“ samo opšti nemački (`job` u temama, `JOBTH`, `ORDER_TH`, `JOBV`, `JOBQ`).

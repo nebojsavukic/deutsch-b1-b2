@@ -1,7 +1,7 @@
 // Stranica: prvo mreža, a bez interneta (ili posle 4 s čekanja) sačuvana kopija.
 // Stilovi i skripte nose ?v= oznaku verzije, pa se stara i nova verzija nikad ne mešaju.
-const V='6fffa3891c',C='deutsch-'+V;
-const CODE=['css/app.css','js/supabase.js','js/content.js','js/content2.js','js/content3.js','js/lang.js','js/api.js','js/app.js','js/exercises.js','js/a1.js','js/a1b.js','js/a1c.js','js/a2.js','js/a2b.js','js/b1.js','js/b2.js','js/c1.js','js/round.js','js/account.js'].map(f=>f+'?v='+V);
+const V='91d53a5dde',C='deutsch-'+V;
+const CODE=['css/app.css','js/supabase.js','js/content.js','js/content2.js','js/content3.js','js/lang.js','js/api.js','js/app.js','js/exercises.js','js/a1.js','js/a1b.js','js/a1c.js','js/a2.js','js/a2b.js','js/b1.js','js/b2.js','js/c1.js','js/pay.js','js/round.js','js/account.js'].map(f=>f+'?v='+V);
 const REST=['manifest.webmanifest','icons/icon-192.png',...Array.from({length:11},(_,i)=>`img/s${i}.webp`),
  ...['figtree-latin','figtree-latin-ext','literata-latin','literata-latin-ext','noto-sans-devanagari-devanagari'].map(f=>`fonts/${f}-wght-normal.woff2`)];
 // jezici koje je korisnik već koristio prelaze i u novu verziju; ostali se ne preuzimaju

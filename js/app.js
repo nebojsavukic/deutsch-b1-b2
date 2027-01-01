@@ -31,7 +31,7 @@ const art=a=>`<span class="a-${a}">${a}</span>`;
 const trD=w=>{const x=DICT[w]||'';return NOUN[w]?x.replace(/ \((der|die|das) [^)]*\)/g,''):x};
 const trL=w=>{const l=NOUN[w]&&LEMMA[NOUN[w][1]];return l?l[li()]:trD(w)};
 const nounHtml=n=>`${art(n[0])} ${esc(n[1])}`;
-const ICON={read:'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14',order:'M3 5h8v5H3zM13 5h8v5h-8zM3 14h5v5H3zM10 14h11v5H10z',tense:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2',gram:'M5 20L11 4h2l6 16M7.500 14h9',art:'M4 6h16M4 12h16M4 18h9',down:'M12 4v11M7 10l5 5 5-5M4 20h16',words:'M6 3h12v18l-6-5-6 5z',rank:'M7 4h10v6a5 5 0 01-10 0zM7 6H3c0 3 1.500 5 4 5M17 6h4c0 3-1.500 5-4 5M12 15v5M8 20h8',left:'M19 12H5M11 5l-7 7 7 7',right:'M5 12h14M13 5l7 7-7 7',sound:'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11',x:'M6 6l12 12M18 6L6 18',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.500-6 8-6s8 2 8 6'};
+const ICON={lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3',check:'M5 12.500l4.500 4.500L19 7.500',read:'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14',order:'M3 5h8v5H3zM13 5h8v5h-8zM3 14h5v5H3zM10 14h11v5H10z',tense:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2',gram:'M5 20L11 4h2l6 16M7.500 14h9',art:'M4 6h16M4 12h16M4 18h9',down:'M12 4v11M7 10l5 5 5-5M4 20h16',words:'M6 3h12v18l-6-5-6 5z',rank:'M7 4h10v6a5 5 0 01-10 0zM7 6H3c0 3 1.500 5 4 5M17 6h4c0 3-1.500 5-4 5M12 15v5M8 20h8',left:'M19 12H5M11 5l-7 7 7 7',right:'M5 12h14M13 5l7 7-7 7',sound:'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11',x:'M6 6l12 12M18 6L6 18',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.500-6 8-6s8 2 8 6'};
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 const bar=(n,of)=>`<span class="prog" aria-hidden="true"><i style="width:${of?n/of*100:0}%"></i></span>`;
 
@@ -62,7 +62,7 @@ function loadLang(l){
   if('serviceWorker'in navigator)caches.open('deutsch-'+VER).then(c=>c.match(src).then(x=>x||c.add(src))).catch(()=>{})})}
 function render(){
  if(!UI.back)return; // jezik se još učitava
- [page,arg]=parse();if(!S.user&&!noName)page='hello';
+ [page,arg]=parse();if(!S.user&&!noName)page='hello';else if(locked(page,arg))page='plans';
  document.body.classList.toggle('gate',page==='hello');const P=PAGES[page];
  speechSynthesis?.cancel?.();closeSheet();
  document.documentElement.lang=S.lang;
@@ -90,11 +90,11 @@ const pager=(act,i,n,strong)=>`<div class="pager">${btn(act,-1,ic('left')+`<span
 const langBar=()=>`<div class="bar langs" role="group" aria-label="${t('lang')}">${LANGL.map(([k,n])=>btn('lang',k,n,'chipbtn',`aria-pressed="${S.lang===k}"`)).join('')}</div>`;
 const tile=(path,icon,title,text,n,of)=>`<button class="tile" data-go="${path}"><span class="tic">${ic(icon)}</span><span class="tt"><b>${title}</b><small>${text}</small>${of?`${bar(n,of)}<small>${n} / ${of} ${t('solved')}</small>`:''}</span></button>`;
 const gIds=()=>gList().flatMap(k=>gItem(k).ids);
-const exTiles=()=>tile('/order','order',t('tOrder'),t('dOrder'),doneOf(oList()),oList().length)+tile('/tense','tense',t('tTense'),t('dTense'))+tile('/gram','gram',t('tGram'),t('dGram'),doneOf(gIds()),gIds().length)+tile('/art','art','der, die, das',t('dArt'));
+const exTiles=()=>tile('/order','order',t('tOrder'),t('dOrder'),doneOf(oList()),oList().length)+tile('/tense','tense',t('tTense')+(locked('tense')?lockI():''),t('dTense'))+tile('/gram','gram',t('tGram'),t('dGram'),doneOf(gIds()),gIds().length)+tile('/art','art','der, die, das',t('dArt'));
 PAGES.home={tab:'/',title:()=>'',html:()=>{
  const sl=storyList(),sr=sl.filter(i=>doneOf(storyIds(i))===QZ[i].length).length;
  return`${langBar()}<h1>${t('hello')}</h1>
- ${goCard()}
+ ${goCard()}${offer()}
  <div class="stats"><button data-go="/rank"><b>${S.pts}</b><span>${t('pts')}</span></button><button data-go="/rank"><b>${S.streak}</b><span>${t('streak')}</span></button><button data-go="/words"><b>${S.saved.length}</b><span>${t('savedN')}</span></button></div>
  ${standalone()?'':btn('install','',`<span class="tic">${ic('down')}</span><span class="tt"><b>${t('install')}</b><small>${t('instSub')}</small></span>`,'tile dl')}
  ${S.user&&S.secured===false&&S.pts?`<div class="card sec"><b>${t('secT')}</b><p>${t('secP')}</p>${btn('dlg','secure',t('secB'),'btn alt')}</div>`:''}
@@ -102,12 +102,12 @@ PAGES.home={tab:'/',title:()=>'',html:()=>{
  <div class="tiles">${S.admin?tile('/admin','user',t('aT'),t('aD')):''}${sl.length?tile('/read','read',t('tRead'),t('dRead'),sr,sl.length):''}${exTiles()}${tile('/words','words',t('savedW'),t('dWords'))}${tile('/rank','rank',t('tRank'),t('dRank'))}</div>
  <div class="bar" style="margin-top:16px">${btn('share','',t('share'),'btn alt')}</div>`}};
 ACT.lang=l=>{const y=scrollY;loadLang(l).then(()=>{S.lang=l;save();render();scrollTo(0,y)},()=>toast(t('e_net')))};
-PAGES.ex={tab:'/ex',up:'/',title:()=>t('nEx'),html:()=>`<div class="tiles">${exTiles()}</div>`};
+PAGES.ex={tab:'/ex',up:'/',title:()=>t('nEx'),html:()=>`${offer()}<div class="tiles">${exTiles()}</div>`};
 
 /* ---------- ČITANJE ---------- */
 let thF=-1,showAll=false,QS={}; // QS: odgovori na pitanja dok je aplikacija otvorena
 PAGES.read={tab:'/read',up:'/',title:()=>t('tRead'),html:()=>`${care()?'':`<div class="bar scroll">${[-1,...UI.TH.keys()].filter(i=>!JOBTH[i]).map(i=>btn('theme',i,i<0?t('all'):esc(UI.TH[i][li()]),'chipbtn',`aria-pressed="${thF===i}"`)).join('')}</div>`}
- <div class="stories">${storyList().map(i=>[STORIES[i],i]).map(([s,i])=>thF>=0&&s.th!==thF?'':`<button class="scard" data-go="/story/${i}"><img src="img/s${i}.webp" alt="" width="1200" height="675" loading="lazy"><span class="st"><b>${esc(L3(s.t))}</b><span><i class="pill">${s.lvl}</i> ${doneOf(storyIds(i))===QZ[i].length?`<i class="okk">✓</i>`:`<small>${doneOf(storyIds(i))} / ${QZ[i].length}</small>`}</span></span></button>`).join('')}</div>`};
+ <div class="stories">${storyList().map(i=>[STORIES[i],i]).map(([s,i])=>thF>=0&&s.th!==thF?'':`<button class="scard" data-go="/story/${i}">${locked('story',i)?lockI():''}<img src="img/s${i}.webp" alt="" width="1200" height="675" loading="lazy"><span class="st"><b>${esc(L3(s.t))}</b><span><i class="pill">${s.lvl}</i> ${doneOf(storyIds(i))===QZ[i].length?`<i class="okk">✓</i>`:`<small>${doneOf(storyIds(i))} / ${QZ[i].length}</small>`}</span></span></button>`).join('')}</div>`};
 ACT.theme=v=>{thF=+v;render()};
 PAGES.story={tab:'/read',up:'/read',keep:true,ok:a=>!!STORIES[a],title:a=>L3(STORIES[a].t),html:a=>{
  const st=STORIES[a],L=li()+1,l=storyList().includes(+a)?storyList():STORIES.map((_,i)=>i),at=l.indexOf(+a);
