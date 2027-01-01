@@ -228,6 +228,8 @@ main:not(.p-story) .pager{position:sticky;bottom:var(--tab);z-index:5;background
 .gocard{margin-bottom:16px}.gol{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .gocard .btn.wide{margin:0;justify-content:space-between;min-height:64px}.gocard .btn.acc{font-size:22px}.gocard .mut{margin:6px 0 14px}
 .gocard .btn small{display:block;font-weight:400}.gocard .btn .tt{text-align:left}
+.gocard h2{margin-top:0}.gocard .gol{margin:18px 0 8px}
+@media (max-width:560px){.gocard .pickl{gap:8px}.gocard .pickl .chipbtn{padding-inline:13px}}
 .mt{margin-top:22px!important}.pickl small{font-weight:400}
 .p-round #rBox,.p-light #rBox{max-width:640px;margin-inline:auto}
 #rBox>.prog{margin-bottom:14px}.rk1{margin:0 0 10px;font-weight:600}
