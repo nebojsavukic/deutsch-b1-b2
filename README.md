@@ -17,7 +17,7 @@ Adresa: https://nebojsavukic.github.io/deutsch-b1-b2/
 
 `js/round.js` sastavlja krug od 8 zadataka iz postojećeg sadržaja, za izabrani nivo i zanimanje (`LVLS`, `JOBS`; bez oznake 1 stoji „uskoro“). Izbor se čuva na uređaju. Zadaci za negu prepoznaju se po temi „Nega“ i po stručnim rečima (`CARE`).
 
-Nivo A1 je u `js/a1.js` i `js/a1b.js`, tema po tema. Nove vežbe koje nose bodove moraju u bazu PRE objavljivanja stranice.
+Nivo A1 je u `js/a1.js` i `js/a1b.js`, a A2 u `js/a2.js`, tema po tema. Nove vežbe koje nose bodove moraju u bazu PRE objavljivanja stranice.
 
 ## Dodavanje sadržaja
 
