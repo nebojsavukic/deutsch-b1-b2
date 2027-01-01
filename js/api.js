@@ -40,7 +40,7 @@ async function join(nick){
 // beleži se samo dan kada je aplikacija otvorena, zbog ukupnog broja korisnika
 const ping=()=>{if(S.user&&document.visibilityState==='visible')sb.rpc('ping',{active:false}).then(()=>{})};
 addEventListener('visibilitychange',ping);
-function forget(){S.user=null;S.admin=false;delete S.secured;S.nick='';S.pts=0;S.streak=0;S.done={};S.miss={};S.saved=[];S.dirty=false;save();render()}
+function forget(){S.user=null;S.admin=false;delete S.secured;S.nick='';S.pts=0;S.streak=0;S.done={};S.miss={};S.saved=[];S.rep={};S.known={};S.dirty=false;save();render()}
 async function signOut(){await sb.auth.signOut({scope:'local'});forget()}
 function takeMe(m,rev){if(!m)return;S.nick=m.nick;S.admin=!!m.admin;S.secured=m.secured;S.pts=m.points;S.streak=m.streak;if(!S.dirty&&rev===savedRev)S.saved=m.saved;m.done.forEach(k=>S.done[k]=1);save();onMe()}
 async function refreshMe(){if(!S.user)return;await pushSaved();const rev=savedRev,{data,error}=await sb.rpc('my_stats');if(error)return;if(data)takeMe(data,rev);else await signOut()}

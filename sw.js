@@ -1,6 +1,6 @@
 // Stranica: prvo mreža, a bez interneta (ili posle 4 s čekanja) sačuvana kopija.
 // Stilovi i skripte nose ?v= oznaku verzije, pa se stara i nova verzija nikad ne mešaju.
-const V='c0ad0ee6ef',C='deutsch-'+V;
+const V='234692c3b2',C='deutsch-'+V;
 const CODE=['css/app.css','js/supabase.js','js/content.js','js/content2.js','js/content3.js','js/ui.js','js/api.js','js/app.js','js/exercises.js','js/a1.js','js/round.js','js/account.js'].map(f=>f+'?v='+V);
 const REST=['manifest.webmanifest','icons/icon-192.png',...Array.from({length:11},(_,i)=>`img/s${i}.webp`),
  ...['figtree-latin','figtree-latin-ext','literata-latin','literata-latin-ext','noto-sans-devanagari-devanagari'].map(f=>`fonts/${f}-wght-normal.woff2`)];
