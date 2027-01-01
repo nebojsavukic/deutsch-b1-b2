@@ -3,7 +3,7 @@
 Object.assign(UI,{
 fwd:['Dalje','Next','आगे'],go:['Kreni','Go','शुरू करें'],goOn:['Nastavi krug','Continue the round','राउंड जारी रखें'],goP:['Kratak krug, oko 3 do 5 minuta','A short round, about 3 to 5 minutes','छोटा राउंड, लगभग 3 से 5 मिनट'],
 light:['Lagani krug','Easy round','आसान राउंड'],lightP:['Samo reči i slušanje, za umorne dane','Only words and listening, for tired days','सिर्फ़ शब्द और सुनना, थके दिनों के लिए'],
-course:['Nivo i zanimanje','Level and profession','स्तर और पेशा'],level:['Nivo','Level','स्तर'],job:['Zanimanje','Profession','पेशा'],change:['Promeni','Change','बदलें'],soon:['uskoro','coming soon','जल्द'],
+course:['Sve teme','All topics','सभी विषय'],level:['Nivo','Level','स्तर'],job:['Zanimanje','Profession','पेशा'],soon:['uskoro','coming soon','जल्द'],
 courseP:['Osnova je ista za sve. Uz nju u svakom krugu dobijaš i zadatke za svoj posao.','The basics are the same for everyone. Each round also includes tasks for your job.','बुनियाद सबके लिए एक है। हर राउंड में आपके काम के अभ्यास भी होते हैं।'],
 j_all:['Samo osnova','Basics only','सिर्फ़ बुनियाद'],j_care:['Nega i medicina','Care and medicine','देखभाल और चिकित्सा'],j_horeca:['Ugostiteljstvo i hoteli','Hospitality','होटल और रेस्तराँ'],j_bau:['Građevina i zanati','Construction and trades','निर्माण और कारीगरी'],
 kPairs:['Spoji parove','Match the pairs','जोड़े मिलाएँ'],kListen:['Koju reč čuješ?','Which word do you hear?','आपको कौन सा शब्द सुनाई देता है?'],kArt:['Koji je član?','Which article?','कौन सा आर्टिकल?'],kGram:['Dopuni rečenicu','Complete the sentence','वाक्य पूरा करें'],kRead:['Pročitaj i odgovori','Read and answer','पढ़ें और जवाब दें'],
@@ -88,13 +88,14 @@ function newRound(mode){
 
 /* ---------- PRIKAZ ---------- */
 const modeKey=m=>[m,lvl(),job(),S.lang,S.top,S.topJ].join(),open=m=>R&&!R.end&&R.key===modeKey(m)&&(R.i>0||R.q[0].miss||R.q[0].ok?.length);
-const goCard=()=>`<section class="card gocard"><div class="gol"><span><b>${lvl()}</b> · ${esc(L3(tops()[top1()].t))}${care()?' · '+t('j_'+job()):''}</span><button class="lnk" data-go="/course">${t('change')}</button></div>
+const pickRow=(act,list,cur,name)=>`<div class="opts pickl">${list.map(([k,on])=>btn(act,k,`${name(k)}${on?'':` <small>${t('soon')}</small>`}`,'chipbtn',`aria-pressed="${k===cur}"${on?'':' disabled'}`)).join('')}</div>`;
+const goCard=()=>`<section class="card gocard"><h2>${t('level')}</h2>${pickRow('setL',LVLS,lvl(),k=>k)}<h2 class="mt">${t('job')}</h2>${pickRow('setJ',JOBS,job(),k=>t('j_'+k))}
+ <div class="gol"><span>${t('topic')}: <b>${esc(L3(tops()[top1()].t))}</b></span><button class="lnk" data-go="/course">${t('course')}</button></div>
  <button class="btn acc wide" data-go="/round">${t(open('round')?'goOn':'go')}${ic('right')}</button><p class="mut">${t('goP')}${dueWords().length?`<br><b>${t('dueN')}: ${dueWords().length}</b>`:''}</p>
  <button class="btn alt wide" data-go="/light"><span class="tt"><b>${t(open('light')?'goOn':'light')}</b><small>${t('lightP')}</small></span></button></section>`;
 PAGES.course={tab:'/',up:'/',title:()=>t('course'),html:()=>{
- const row=(act,list,cur,name)=>`<div class="opts pickl">${list.map(([k,on])=>btn(act,k,`${name(k)}${on?'':` <small>${t('soon')}</small>`}`,'chipbtn',`aria-pressed="${k===cur}"${on?'':' disabled'}`)).join('')}</div>`;
  const tiles=(h,l,on)=>`<h2>${h}</h2><div class="tiles">${l.map(i=>`<button class="tile${i===on?' ontop':''}" data-do="setT" data-v="${i}" aria-pressed="${i===on}"><span class="tt"><b>${esc(L3(tops()[i].t))}</b>${bar(doneOf(topIds(i)),topIds(i).length)}<small>${doneOf(topIds(i))} / ${topIds(i).length} ${t('solved')}</small></span></button>`).join('')}</div>`;
- return`<p class="mut">${t('courseP')}</p><div class="card"><h2>${t('level')}</h2>${row('setL',LVLS,lvl(),k=>k)}<h2 class="mt">${t('job')}</h2>${row('setJ',JOBS,job(),k=>t('j_'+k))}</div>${tiles(t('topic'),baseTops(),top1())+(care()?tiles(t('j_'+job()),jobTops(),topJ()):'')}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
+ return`<p class="mut">${t('courseP')}</p>${tiles(t('topic'),baseTops(),top1())+(care()?tiles(t('j_'+job()),jobTops(),topJ()):'')}<button class="btn acc wide mt" data-go="/round">${t('go')}${ic('right')}</button>`}};
 ACT.setL=k=>{if(k!==S.lvl){delete S.top;delete S.topJ}S.lvl=k;save();render()};ACT.setT=v=>{S[baseTops().includes(+v)?'top':'topJ']=+v;save();render()};ACT.setJ=k=>{S.job=k;save();render()};
 const roundPage=(mode,title)=>({tab:'/',up:'/',title:()=>t(title),html:()=>'<div id="rBox"></div>',after:()=>{if(!R||R.end||R.key!==modeKey(mode))R=newRound(mode);drawRound(true)}});
 PAGES.round=roundPage('round','go');PAGES.light=roundPage('light','light');
