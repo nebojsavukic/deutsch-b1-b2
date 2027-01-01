@@ -60,7 +60,8 @@ const withDue=(w,due=dueWords().slice(0,3))=>[...due,...w.filter(x=>!due.some(y=
 /* A1 i A2: krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme. Novi nivo samo dodaj u COURSE. */
 const COURSE={A1,A2},tops=()=>COURSE[lvl()]; // undefined za B1 i B2, oni idu iz priča
 const tid=(i,k,j)=>`${lvl().toLowerCase()}:${i}:${k}:${j}`;
-const baseTops=()=>tops().map((x,i)=>i).filter(i=>tops()[i].job==='all'),topIds=i=>[...tops()[i].o.map((_,j)=>tid(i,'o',j)),...tops()[i].g.map((_,j)=>tid(i,'g',j))];
+// at: mesto na spisku, jer redni broj teme ne sme da se menja
+const baseTops=()=>tops().map((x,i)=>i).filter(i=>tops()[i].job==='all').sort((a,b)=>(tops()[a].at??a)-(tops()[b].at??b)),topIds=i=>[...tops()[i].o.map((_,j)=>tid(i,'o',j)),...tops()[i].g.map((_,j)=>tid(i,'g',j))];
 const topOk=i=>i!==undefined&&doneOf(topIds(i))>=topIds(i).length*.8;
 const top1=()=>{const l=baseTops();return l.includes(S.top)?S.top:l.find(i=>!topOk(i))??l.at(-1)};
 // teme izabranog zanimanja: izabrana, pa prva nedovršena, a kad su sve gotove, svaki dan druga
