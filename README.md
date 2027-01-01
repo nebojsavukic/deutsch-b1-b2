@@ -15,9 +15,9 @@ Adresa: https://nebojsavukic.github.io/deutsch-b1-b2/
 
 ## Kratki krugovi
 
-`js/round.js` sastavlja krug od 8 zadataka iz postojećeg sadržaja, za izabrani nivo i zanimanje (`LVLS`, `JOBS`; bez oznake 1 stoji „uskoro“). Izbor se čuva na uređaju. Zadaci za negu prepoznaju se po temi „Nega“ i po stručnim rečima (`CARE`).
+`js/round.js` sastavlja krug od 8 zadataka iz postojećeg sadržaja, za izabrani nivo i zanimanje (`LVLS`, `JOBS`; bez oznake 1 stoji „uskoro“). Izbor se čuva na uređaju. Izbor zanimanja važi svuda: teme, priče, rečenice, glagoli i reči idu samo iz njega, a uz „Samo osnova“ samo opšti nemački (`job` u temama, `JOBTH`, `ORDER_TH`, `JOBV`, `JOBQ`).
 
-Nivo A1 je u `js/a1.js`, `js/a1b.js` i `js/a1c.js`, a A2 u `js/a2.js` i `js/a2b.js`, B1 u `js/b1.js`, B2 u `js/b2.js`, a C1 u `js/c1.js` (uz B1 i B2 u krug ulaze i priče i vežbe iz `js/content*.js`), tema po tema. Nove vežbe koje nose bodove moraju u bazu PRE objavljivanja stranice.
+Nivo A1 je u `js/a1.js`, `js/a1b.js` i `js/a1c.js`, a A2 u `js/a2.js` i `js/a2b.js`, B1 u `js/b1.js`, B2 u `js/b2.js`, a C1 u `js/c1.js` (uz B1 i B2 u krug ulaze i priče i vežbe iz `js/content*.js`), tema po tema. U tim fajlovima je samo nemački; svi prevodi su u `js/lang/<jezik>.js`, istim redom, a telefon preuzima samo izabrani jezik. Novi jezik: nov fajl i red u `LANGL` (`js/lang.js`); `node tools/check.js` javlja šta nedostaje. Nove vežbe koje nose bodove moraju u bazu PRE objavljivanja stranice.
 
 ## Dodavanje sadržaja
 
