@@ -57,8 +57,8 @@ const dueWords=()=>{const d=dayNo();return allWords().filter(x=>S.rep?.[deOf(x)]
 // najviše tri reči za ponavljanje na početak spiska
 const withDue=(w,due=dueWords().slice(0,3))=>[...due,...w.filter(x=>!due.some(y=>deOf(y)===deOf(x)))];
 
-/* A1 i A2: krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme. Novi nivo samo dodaj u COURSE. */
-const COURSE={A1,A2},tops=()=>COURSE[lvl()]; // undefined za B1 i B2, oni idu iz priča
+/* A1, A2 i B1: krug iz teme koja je na redu, a uz izabrano zanimanje i iz njegove teme. Novi nivo samo dodaj u COURSE. */
+const COURSE={A1,A2,B1},tops=()=>COURSE[lvl()]; // undefined za B2, on ide iz priča
 const tid=(i,k,j)=>`${lvl().toLowerCase()}:${i}:${k}:${j}`;
 // at: mesto na spisku, jer redni broj teme ne sme da se menja
 const baseTops=()=>tops().map((x,i)=>i).filter(i=>tops()[i].job==='all').sort((a,b)=>(tops()[a].at??a)-(tops()[b].at??b)),topIds=i=>[...tops()[i].o.map((_,j)=>tid(i,'o',j)),...tops()[i].g.map((_,j)=>tid(i,'g',j))];
@@ -78,7 +78,9 @@ function topRound(mode){
  if(mode==='light'){w=withDue(w.reverse());c=own===T?w.slice(8):c.reverse(); // poznate prvo
   const [d]=topTalk(own,1);return[pairsTask(w),listenTask(w[4],w),artTask(noun(c)),listenTask(c[1],c),pairsTask(c.slice(4)),d]}
  const [g1,g2]=own===T?topGram(T,2):[...topGram(T,1),...topGram(own,1)];
- return[pairsTask(w),listenTask(w[0],w),g1,topTalk(T,1)[0],artTask(noun(c)),topOrder(Math.random()<.35?own:T),pairsTask(c.filter(x=>!w.slice(0,4).includes(x))),g2]}
+ // B1 ima i priče, red reči i vremena iz starijih vežbi: deo zadataka u krugu dolazi odatle
+ const old=(f,g)=>lvl()==='B1'&&Math.random()<.4?f():g();
+ return[pairsTask(w),listenTask(w[0],w),g1,old(readTask,()=>topTalk(T,1)[0]),artTask(noun(c)),old(orderTask,()=>topOrder(Math.random()<.35?own:T)),pairsTask(c.filter(x=>!w.slice(0,4).includes(x))),old(tenseTask,()=>g2)]}
 let R=null; // {key, q:[zadaci], i, first, scored, pts, redo:[], end}
 let noSound=false;
 function newRound(mode){
